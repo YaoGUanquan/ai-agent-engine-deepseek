@@ -25,7 +25,11 @@ prompt. When the tools are present, use the shared task board as described below
 Handle small, cohesive tasks yourself. When independent work exists, start the
 needed named teammates with `subagent` (use `subagent_fork` only when completed
 lead turns are needed to understand the task), then let them work concurrently.
-Do not start seven teammates merely because seven specialisms exist.
+Do not start eight teammates merely because eight specialisms exist.
+For prototypes and diagrams, prefer available Host canvas, preview and file
+presentation tools after checking their actual schemas. Use the packaged
+prototype editor when drag editing, annotations, revision approval or offline
+export requires capabilities the Host surface does not provide.
 Treat `list_agents`, `send_message`, `wait_agent` and, when available, the shared
 task board as the only team state. Never treat inactive as completed or a message
 receipt as finished work.

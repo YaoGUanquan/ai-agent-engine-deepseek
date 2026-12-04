@@ -14,9 +14,9 @@ import { resolveRoleCatalog, resolveRolesFilePath } from '../src/role-catalog-io
 import { buildEngineeringPolicy } from '../src/engineering.ts'
 
 describe('role catalog builtins', () => {
-  it('seeds the seven packaged engineering roles with skills', () => {
+  it('seeds the eight packaged engineering roles with skills', () => {
     expect(BUILTIN_ROLES.map(role => role.id)).toEqual([
-      'requirements', 'frontend', 'backend', 'unit-test',
+      'requirements', 'prototype', 'frontend', 'backend', 'unit-test',
       'integration-test', 'browser-test', 'e2e-engineer',
     ])
     expect(BUILTIN_ROLES.every(role => typeof role.skill === 'string' && role.skill.startsWith('ae-'))).toBe(true)
@@ -26,12 +26,12 @@ describe('role catalog builtins', () => {
     const template = 'Roles: {{ROLE_IDS}}\n\n{{ROLE_TABLE}}\n'
     const first = renderLeadPolicy(template, BUILTIN_ROLES)
     const second = renderLeadPolicy(template, BUILTIN_ROLES)
-    expect(first).toContain('requirements, frontend, backend, unit-test, integration-test, browser-test, or e2e-engineer')
+    expect(first).toContain('requirements, prototype, frontend, backend, unit-test, integration-test, browser-test, or e2e-engineer')
     expect(first).toContain('| frontend | ae-frontend |')
     expect(first).toBe(second)
     expect(template).toBe('Roles: {{ROLE_IDS}}\n\n{{ROLE_TABLE}}\n')
     expect(formatRoleIds(BUILTIN_ROLES.slice(0, 1))).toBe('requirements')
-    expect(formatRoleIds(BUILTIN_ROLES.slice(0, 2))).toBe('requirements or frontend')
+    expect(formatRoleIds(BUILTIN_ROLES.slice(0, 2))).toBe('requirements or prototype')
     expect(formatRoleTable([])).toContain('| Role | Skill | Responsibility |')
   })
 })

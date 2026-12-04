@@ -4,7 +4,7 @@ import Skills from '@deepseek-ai/dsh-skill'
 import { installSkills } from '../src/skills.ts'
 
 describe('packaged native skills', () => {
-  it('loads all seven skills with their original resource directories and unloads cleanly', async () => {
+  it('loads all eight skills with their original resource directories and unloads cleanly', async () => {
     const ctx = new Context()
     const skills = ctx.plugin(Skills)
     await skills.await()
@@ -12,7 +12,10 @@ describe('packaged native skills', () => {
     await provider.await()
     const registry = ctx.get('skills')!
     const summaries = await registry.list()
-    expect(summaries).toHaveLength(7)
+    expect(summaries).toHaveLength(8)
+    const prototype = await registry.get('ae-spec')
+    expect(prototype?.content).toContain('references/teammate.md')
+    expect(prototype?.resourceBase?.kind).toBe('directory')
     const backend = await registry.get('ae-backend')
     expect(backend?.content).toContain('references/teammate.md')
     expect(backend?.resourceBase?.kind).toBe('directory')

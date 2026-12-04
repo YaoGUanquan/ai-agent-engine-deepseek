@@ -16,6 +16,7 @@ export declare const en: {
     readonly 'compatibility.unreachable': "Host status unavailable";
     readonly 'role.lead': "Engineering lead";
     readonly 'role.requirements': "Requirements analyst";
+    readonly 'role.prototype': "Prototype designer";
     readonly 'role.frontend': "Frontend engineer";
     readonly 'role.backend': "Backend engineer";
     readonly 'role.unit-test': "Unit test engineer";

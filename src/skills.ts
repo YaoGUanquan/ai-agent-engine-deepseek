@@ -5,7 +5,7 @@ import { BUNDLED_SKILL_RANK, type SkillCandidate } from '@deepseek-ai/dsh-skill'
 import { parse } from 'yaml'
 
 export const skillNames = [
-  'ae-grill', 'ae-frontend', 'ae-backend', 'ae-unit-test',
+  'ae-grill', 'ae-spec', 'ae-frontend', 'ae-backend', 'ae-unit-test',
   'ae-integration-test', 'ae-e2e-test', 'ae-e2e-suite',
 ] as const
 

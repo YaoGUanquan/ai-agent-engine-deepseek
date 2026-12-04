@@ -3,8 +3,22 @@ import { resolve, dirname, relative, isAbsolute } from 'node:path'
 import assert from 'node:assert/strict'
 import { parseDocument } from 'yaml'
 import semver from 'semver'
+import { builtinModules } from 'node:module'
 
-const expected = ['ae-grill', 'ae-frontend', 'ae-backend', 'ae-unit-test', 'ae-integration-test', 'ae-e2e-test', 'ae-e2e-suite'].sort()
+const editorDependencies = {
+  'assets/editor/vite.config.mjs': ['@vitejs/plugin-vue'],
+  'assets/editor/src/main.mjs': ['vue'],
+  'assets/editor/src/useEditor.mjs': ['vue'],
+  'assets/editor/core/extensions.mjs': ['parse5'],
+  'assets/editor/core/workspace.mjs': ['qrcode-generator'],
+  'assets/editor/scripts/export.mjs': ['fflate', 'playwright'],
+}
+function contained(root, target) {
+  const path = relative(root, realpathSync(target))
+  return path !== '..' && !path.startsWith('../') && !path.startsWith('..\\') && !isAbsolute(path)
+}
+
+const expected = ['ae-grill', 'ae-spec', 'ae-frontend', 'ae-backend', 'ae-unit-test', 'ae-integration-test', 'ae-e2e-test', 'ae-e2e-suite'].sort()
 assert.deepEqual(readdirSync('skills').sort(), expected)
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 // Installing a private copy shadows built-in preset rows on newer Hosts.
@@ -70,12 +84,25 @@ for (const name of expected) {
       assert.ok(!text.includes('\uFFFD') && text.charCodeAt(0) !== 0xFEFF, `Invalid UTF-8: ${file}`)
       assert.ok(!/\b(?:spawn_agent|request_user_input|AskUserQuestion|subagent_type)\b/.test(text), `Foreign host syntax: ${file}`)
       assert.ok(!/(?:[A-Z]:\\(?:Users|codes)|sk-[a-zA-Z0-9]{24,})/.test(text), `Private path or credential: ${file}`)
-      for (const match of text.matchAll(/\[[^\]\n]+\]\(([^)\s]+)\)/g)) {
+      for (const match of file.endsWith('.md') ? text.matchAll(/\[[^\]\n]+\]\(([^)\s]+)\)/g) : []) {
         if (/^(?:https?:|#)/.test(match[1])) continue
         const target = resolve(dirname(file), decodeURIComponent(match[1].split('#')[0]))
         const path = relative(root, target)
         assert.ok(!path.startsWith('..') && !isAbsolute(path) && existsSync(target), `Broken or escaping resource: ${file}: ${match[1]}`)
-        assert.ok(realpathSync(target).startsWith(root), `Linked resource escapes skill: ${file}`)
+        assert.ok(contained(root, target), `Linked resource escapes skill: ${file}`)
+      }
+      if (/\.(?:mjs|cjs|js)$/.test(file)) {
+        const label = relative(root, file).replaceAll('\\', '/')
+        for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*|\bnew\s+URL\s*\(\s*)['"]([^'"]+)['"]/g)) {
+          const dependency = match[1]
+          if (dependency.startsWith('.')) {
+            const target = resolve(dirname(file), dependency)
+            assert.ok(existsSync(target) && contained(root, target), `Missing or escaping script dependency: ${file}: ${dependency}`)
+          } else {
+            assert.ok(builtinModules.includes(dependency.replace(/^node:/, ''))
+              || (name === 'ae-spec' && editorDependencies[label]?.includes(dependency)), `Undeclared script dependency: ${file}: ${dependency}`)
+          }
+        }
       }
     }
   }
@@ -86,4 +113,12 @@ for (const name of expected) {
   assert.ok(existsSync(resolve(root, 'references/teammate.md')))
 }
 assert.ok(!pkg.files.some(path => path.endsWith('.patch') || path === 'compat/'))
-console.log('Validated version, seven skills, public content and encoding, and plugin-only package contents.')
+const editorRoot = resolve('skills/ae-spec/assets/editor')
+const editorPackage = JSON.parse(readFileSync(resolve(editorRoot, 'package.json'), 'utf8'))
+const editorLock = JSON.parse(readFileSync(resolve(editorRoot, 'dependency-lock.json'), 'utf8'))
+assert.deepEqual(editorLock.packages[''].dependencies, editorPackage.dependencies)
+assert.deepEqual(editorLock.packages[''].devDependencies, editorPackage.devDependencies)
+for (const [name, version] of Object.entries({ ...editorPackage.dependencies, ...editorPackage.devDependencies })) {
+  assert.equal(editorLock.packages[`node_modules/${name}`].version, version)
+}
+console.log('Validated version, eight skills, script closure, template lock, public content and plugin-only package contents.')

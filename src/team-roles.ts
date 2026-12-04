@@ -1,6 +1,7 @@
 export const roleKeys = {
   lead: 'role.lead',
   requirements: 'role.requirements',
+  prototype: 'role.prototype',
   frontend: 'role.frontend',
   backend: 'role.backend',
   'unit-test': 'role.unit-test',

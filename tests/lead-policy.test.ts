@@ -32,6 +32,12 @@ describe('lead policy follows the host team collaboration model', () => {
     expect(policy).not.toContain('official Team roster')
   })
 
+  it('prefers actual Host surfaces before a standalone prototype editor', () => {
+    expect(policy).toContain('prefer available Host canvas, preview and file')
+    expect(policy).toContain('checking their actual schemas')
+    expect(policy).toContain('capabilities the Host surface does not provide')
+  })
+
   it('keeps integration, authority and evidence boundaries', () => {
     expect(policy).toContain('Integrate and verify')
     expect(policy).toContain('authorization')

@@ -36,6 +36,7 @@ export interface RoleCatalogResult {
 /** Packaged defaults; package upgrades refresh these, overlay only overrides recorded fields. */
 export const BUILTIN_ROLES: readonly RoleDefinition[] = [
   { id: 'requirements', skill: 'ae-grill', responsibility: 'Resolve decisions that materially affect acceptance.' },
+  { id: 'prototype', skill: 'ae-spec', responsibility: 'Turn requirements into reviewable prototypes using available Host surfaces, with revision-based offline delivery when needed.' },
   { id: 'frontend', skill: 'ae-frontend', responsibility: 'Implement accessible UI and all relevant interaction states.' },
   { id: 'backend', skill: 'ae-backend', responsibility: 'Implement compatible services, authorization and persistence.' },
   { id: 'unit-test', skill: 'ae-unit-test', responsibility: 'Exercise meaningful isolated behavior and regressions.' },

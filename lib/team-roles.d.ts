@@ -1,6 +1,7 @@
 export declare const roleKeys: {
     readonly lead: "role.lead";
     readonly requirements: "role.requirements";
+    readonly prototype: "role.prototype";
     readonly frontend: "role.frontend";
     readonly backend: "role.backend";
     readonly 'unit-test': "role.unit-test";
