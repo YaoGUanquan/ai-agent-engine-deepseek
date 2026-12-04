@@ -2,7 +2,7 @@
 name: ae-frontend
 description: 用户明确要求 ae-frontend 或 AE 前端时，开发页面与交互，或定位修复布局、状态及接口联调问题。Use when explicitly asked for ae-frontend or AE frontend development and fixes.
 license: GPL-2.0-only
-compatibility: Markdown only; uses the target project's frontend stack, checks and available browser capabilities.
+compatibility: Instructions and optional Node.js 20+ verification scripts; uses the target project's frontend stack, checks and available browser capabilities.
 ---
 
 # 前端实现与修复
@@ -29,3 +29,7 @@ compatibility: Markdown only; uses the target project's frontend stack, checks a
 可增加或修正与改动直接相关的回归测试；不能削弱断言掩盖缺陷。失败先区分产品、测试、规格和环境原因。后端契约需要改变时先说明边界，不默默在客户端绕过问题。
 
 Git 写入、部署、真实数据操作需对应授权。浏览器请求或启动服务前证明数据源是临时测试数据或明确授权的隔离环境；本地地址和现成登录态不代表安全。不得泄露令牌、页面私有数据或认证文件。
+
+实施、修复或执行测试时，使用 [交付检查](references/delivery-gate.md) 运行已确定的必跑项并输出 gate-report.json。实施和修复请求默认进入 repair 模式，直接修复有证据且在授权内的问题，复跑失败项及受影响检查。只执行测试或只读分析使用 read-only 模式。遇到阻塞时记录原因，继续独立检查。
+
+交互验收先发现并优先使用现有 DSH 宿主浏览器、画板及预览能力，按实际工具 schema 调用，不猜工具名。项目已有 runner 可复用；宿主与项目均无合适入口时可用本技能的 [本机浏览器验收](references/browser.md)。

@@ -2,7 +2,7 @@
 name: ae-backend
 description: 用户明确要求 ae-backend 或 AE 后端时，实现或修复服务、接口、权限和数据访问。Use when explicitly asked for ae-backend or AE backend development and root-cause fixes.
 license: GPL-2.0-only
-compatibility: Markdown only; uses the target project's backend language, dependencies and test framework.
+compatibility: Instructions and optional Node.js 20+ verification scripts; uses the target project's backend language, dependencies and test framework.
 ---
 
 # 后端实现与修复
@@ -19,7 +19,8 @@ compatibility: Markdown only; uses the target project's backend language, depend
 1. 检查工作区，读取目标路由、服务、数据访问、配置、迁移和测试，识别生产者与消费者。
 2. 明确请求与响应、校验、身份与数据范围、错误语义和持久化结果。只询问会改变契约的缺失决定。
 3. 修复沿调用链核验现象和根因，区分代码、配置、数据与外部依赖；没有证据时保留假设状态。
-4. 实现时复用现有分层与错误处理。数据相关工作读取 [数据与规模](references/data-and-scale.md)，包括无 schema 变更的查询、导出和批量保存。
+4. 实现时复用现有分层与错误处理。优先移出循环内的重复查询和遍历。用提前返回处理边界，用清晰的分支表达业务状态，保留权限和事务检查。
+   数据相关工作遵循 [数据与规模](references/data-and-scale.md)，包括无 schema 变更的查询、导出和批量保存。生成或修改 SQL 后，交付前按确认的数据库引擎和数据规模审查，包括关键 ORM 查询、索引和批量写入。
 5. 必要时同步调用方、契约及回归测试，不静默更改分页、总数、权限、同步完成或事务语义。
 6. 从聚焦测试开始，按影响范围运行项目已有编译和检查。失败区分产品、测试、规格、环境原因，不改期望值迎合错误实现。
 7. 输出变更、契约影响、真实验证结果和剩余迁移或运行风险。普通小改动直接在会话中说明，不强制生成流程文件。
@@ -31,3 +32,7 @@ compatibility: Markdown only; uses the target project's backend language, depend
 认证通过和 HTTP 成功不能证明业务正确或写入已提交；需要验证持久化时检查受影响记录及副作用。静态、隔离测试、真实接口与部署证据分别报告。缺运行条件只阻塞相关验证，不虚报通过。
 
 Git 写入、部署、数据库迁移和真实数据修复分别取得授权。保留密钥、身份信息与原始敏感日志的私密性，不硬编码凭据，不在响应中暴露内部错误细节。
+
+实施、修复或执行测试时，使用 [交付检查](references/delivery-gate.md) 运行已确定的必跑项并输出 gate-report.json。实施和修复请求默认进入 repair 模式，直接修复有证据且在授权内的问题，复跑失败项及受影响检查。只执行测试或只读分析使用 read-only 模式。遇到阻塞时记录原因，继续独立检查。
+
+宿主支持且符合用户指令时，可在当前任务范围内使用原生子代理，并遵守队友任务约定。简单任务直接完成，独立子任务可并行；同一文件或共享资源上的冲突写入串行处理。主代理负责协调、整合结果和最终验收；委派不扩大授权范围。

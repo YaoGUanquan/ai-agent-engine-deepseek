@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest'
+import { readFileSync } from 'node:fs'
+const read = (name: string) => readFileSync(new URL('../skills/' + name, import.meta.url), 'utf8')
+
+test('backend retains engine-aware SQL delivery review from 8da70dc', () => {
+  const text = read('ae-backend/references/data-and-scale.md')
+  for (const requirement of [
+    '确认目标库的引擎、版本和访问路径', '手写 SQL、迁移和关键 ORM 查询',
+    '拿不到 ORM 实际发出的 SQL', '项目 SQL、表结构和数据留在本地',
+    '扫描行数、关联放大、精确总数的成本及写入锁范围', '写入代价',
+    '租户、权限、软删除、NULL、排序、分页和事务语义',
+    '`EXPLAIN ANALYZE` 会执行语句', '标明未核实的性能假设',
+    'f6ed002d03084cb39c01d1d58904d47a36f5322a', 'MySQL / InnoDB', 'PostgreSQL', 'Vitess 或 Neki',
+  ]) expect(text).toContain(requirement)
+  expect(read('ae-backend/SKILL.md')).toContain('生成或修改 SQL 后，交付前按确认的数据库引擎和数据规模审查')
+})
+
+test('backend retains complete request-scoped Set/Map batch assembly contract from cb0bbab', () => {
+  const text = read('ae-backend/references/data-and-scale.md')
+  for (const requirement of [
+    '先分页读取根记录', '`Set` 收集当前页的去重关联键', '按绑定参数上限和数据量预算批量查询必要列',
+    '结果放入 `Map`', '按根记录的原顺序', '空页直接返回', '查询次数按实际批次核对',
+    '一对多关联使用按键分组的集合', '保留原有的排序与缺失值语义', '租户、权限和软删除条件',
+    '作用域限定在当前请求、页或批次', '包含租户的完整键', 'JOIN、批量查询或投影',
+    '循环内的 DAO 调用和反复扫描集合', '应在根分页前完成筛选',
+  ]) expect(text).toContain(requirement)
+})
+
+test('all six skills retain explicit triggering and teammate ownership guidance', () => {
+  for (const skill of ['ae-backend','ae-frontend','ae-unit-test','ae-integration-test','ae-e2e-test','ae-e2e-suite']) {
+    const text = read(skill + '/SKILL.md')
+    expect(text).toContain('用户明确要求')
+    expect(text).toContain('普通会话')
+    expect(text).toContain('references/teammate.md')
+    const ownership = {
+      'ae-backend': ['只修改分配路径', '重叠修改先与主控协调'],
+      'ae-frontend': ['只修改分配的路径', '不重复创建同职责成员'],
+      'ae-unit-test': ['确认依赖与文件责任', '避免双方同时改同一文件'],
+      'ae-integration-test': ['依赖完成后再运行', '环境缺失单独报告'],
+      'ae-e2e-test': ['允许修改的测试路径', '发现产品缺陷交给主控分派'],
+      'ae-e2e-suite': ['须由主控协调', '只添加任务实际需要的执行范围'],
+    }
+    for (const requirement of ownership[skill]) expect(read(skill + '/references/teammate.md')).toContain(requirement)
+  }
+})
+
+test('browser copies and Spring profile copies remain identical', () => {
+  const browser = read('ae-frontend/scripts/browser.mjs')
+  for (const skill of ['ae-e2e-test','ae-e2e-suite']) expect(read(skill + '/scripts/browser.mjs')).toBe(browser)
+  expect(read('ae-unit-test/scripts/spring-profile.mjs')).toBe(read('ae-integration-test/scripts/spring-profile.mjs'))
+})
+
+test('frontend guidance discovers host browser and preview capabilities before CLI fallback', () => {
+  const text = read('ae-frontend/references/browser.md')
+  expect(text).toContain('主代理发现并优先使用现有 DSH 宿主')
+  expect(text).toContain('不猜工具名')
+  expect(text).toContain('不为预览另起画板或替代宿主服务')
+  expect(text).toContain('--artifacts-root')
+})

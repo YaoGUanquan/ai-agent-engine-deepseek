@@ -2,7 +2,7 @@
 name: ae-e2e-suite
 description: 用户明确要求 ae-e2e-suite 或 AE 项目级 E2E 工程时，组织端到端基础设施、套件和 CI。Use when explicitly asked for ae-e2e-suite or AE project-wide end-to-end infrastructure and CI.
 license: GPL-2.0-only
-compatibility: Markdown only; uses the target project's browser framework, application lifecycle and CI provider.
+compatibility: Instructions and optional Node.js 20+ verification scripts; uses the target project's browser framework, application lifecycle and CI provider.
 ---
 
 # 项目级端到端工程
@@ -22,3 +22,9 @@ compatibility: Markdown only; uses the target project's browser framework, appli
 只在复杂决策尚未批准且影响契约时澄清；复用用户已经批准的计划，不重复阶段确认。不得默认启动多代理或全项目生产扫描。
 
 失败分类为产品、测试、规格、环境；根据证据修复获准范围，不放宽断言、重写快照或堆重试掩盖问题。真实外部副作用、Git 写入和部署不由测试基建请求自动授权。没有实际运行就不宣称套件、覆盖率或真实宿主行为已经通过。
+
+实施、修复或执行测试时，使用 [交付检查](references/delivery-gate.md) 运行已确定的必跑项并输出 gate-report.json。实施和修复请求默认进入 repair 模式，直接修复有证据且在授权内的问题，复跑失败项及受影响检查。只执行测试或只读分析使用 read-only 模式。遇到阻塞时记录原因，继续独立检查。
+
+交互验收先发现并优先使用现有 DSH 宿主浏览器、画板及预览能力，按实际工具 schema 调用，不猜工具名。项目已有 runner 可复用；宿主与项目均无合适入口时可用本技能的 [本机浏览器验收](references/browser.md)。
+
+宿主支持且符合用户指令时，可在当前任务范围内使用原生子代理，并遵守队友任务约定。简单任务直接完成，独立子任务可并行；同一文件或共享资源上的冲突写入串行处理。主代理负责协调、整合结果和最终验收；委派不扩大授权范围。
