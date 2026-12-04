@@ -6,8 +6,14 @@
 
 本项目基于 [AI Agent Engine for Codex](https://github.com/YaoGUanquan/codex-ai-agent-engine)
 的工程技能设计，适配 DeepSeek Harness 的原生插件和 Agent Teams。
-七项工程技能参考并改编自该项目的 `0.5.0` 版本，固定参考提交为
-`268b633edb17aa3770a7964a68afb1a559058bdd`。
+八项工程技能参考并改编自该项目的 `0.6.0` 版本，固定参考提交为
+`5944143761b8b8d53d2dae82ead8ffba42501aaf`。包含 SQL 按引擎审查
+（`8da70dc`）、关联数据去重与批量组装（`cb0bbab`）、交付门槛、浏览器验收、
+Spring Boot 画像及可编辑需求原型，并保留 DSH 专用协作约定。
+
+后端数据说明链接到 PlanetScale database-skills 的固定公开版本
+`f6ed002d03084cb39c01d1d58904d47a36f5322a`，仅作资料引用；未复制其代码。
+原型模板声明的第三方依赖在生成工作区单独安装，依赖版本及来源随模板锁文件提供。
 
 Codex 版项目将 [jiangqiang1996/ai-agent-engine](https://gitee.com/jiangqiang1996/ai-agent-engine)
 列为能力划分的灵感来源，并声明其指令为独立实现。此处保留该历史来源，

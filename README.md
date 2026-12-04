@@ -2,7 +2,7 @@
 
 让 DeepSeek Harness 按需组织前端、后端和测试工程师协作，并支持右键永久删除对话。
 
-本项目参考 [AI Agent Engine for Codex](https://github.com/YaoGUanquan/codex-ai-agent-engine)，将其七项工程技能适配为 DeepSeek Harness 原生插件。
+本项目参考 [AI Agent Engine for Codex](https://github.com/YaoGUanquan/codex-ai-agent-engine)，将其八项工程技能适配为 DeepSeek Harness 原生插件。
 
 [功能介绍](#功能介绍) · [安装](#安装) · [更新与回退](#更新与回退) · [快速使用](#快速使用) · [常见问题](#常见问题) · [版本下载](https://github.com/YaoGUanquan/ai-agent-engine-deepseek/releases)
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | 多角色协作 | 按任务需要创建前端、后端、需求分析和测试队友，支持并行工作与消息沟通；开启团队协作后由共享任务板跟踪进度 |
 | 专业角色显示 | 队友按“前端工程师”“后端工程师”等职责命名，Subagent 成员行显示职责描述，共享任务负责人显示中文职称 |
-| 七项工程技能 | 覆盖需求澄清、前后端开发、单元测试、集成测试和浏览器测试 |
+| 八项工程技能 | 覆盖需求澄清、前后端开发、单元测试、集成测试和浏览器测试 |
 | 永久删除对话 | 从对话菜单删除主对话及其所属队友记录，同时清理对应的缓存和搜索索引 |
 | 可配置工程角色 | 本机 `$DSH_HOME/ai-agent-engine/roles.json` 覆盖/追加 Lead 策略；插件设置 **`settings.section`「工程角色」** 可可视化编辑 `skill`/`responsibility` 与自定义 id |
 | 一键更新插件 | 设置 → **插件更新**：读取官方发布渠道、比较版本、下载并交给宿主插件管理器就地安装；git 检出安装则走 `fetch` + `--ff-only` 合并后重建 |
@@ -25,7 +25,7 @@
 
 | 项目 | 当前支持范围 |
 | --- | --- |
-| 插件版本 | `0.2.10` |
+| 插件版本 | `0.2.12` |
 | DeepSeek Harness（允许加载） | `>=0.2.1-rc.5`（只有下限） |
 | Windows 官方源码宿主 + Chromium 隔离验证 | `0.2.1-rc.5`、`0.2.2-rc.1` |
 | 当前 Desktop 运行时隔离冒烟 | Windows `0.2.2-rc.3`：宿主启动与 Chromium 插件状态页；未替换用户安装 |
@@ -38,8 +38,8 @@ Harness 升到 `0.2.2`、`1.0` 等更高版本时不再因版本号被判不兼�
 运行依赖与 peer 仍固定在 rc.5 的库窗口 `>=0.2.1-rc.5 <0.2.2-0`；这与宿主实测版本分开记录，本轮没有自动升级插件依赖。
 基础加载协议、RPC 或模块导出发生破坏性变化时仍需更新插件；设置页的“插件状态”会指出具体哪一层不可用。
 已发布的旧标签（`v0.2.7` 及更早）安装包里写死的仍是旧的兼容范围与旧行为，
-要使用本次团队协作模式适配及 0.2.8 的预设/运行时修复，需安装 `ai-agent-engine-deepseek-0.2.10.tgz` 或更新构建，
-不能靠重新安装原有固定标签获得。`github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.10` 仅在该标签正式发布后可用。
+要使用本次团队协作模式适配及 0.2.8 的预设/运行时修复，需安装 `ai-agent-engine-deepseek-0.2.12.tgz` 或更新构建，
+不能靠重新安装原有固定标签获得。`github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.12` 仅在该标签正式发布后可用。
 
 ### 自动兼容与降级
 
@@ -65,7 +65,7 @@ Windows Desktop 的内置 pnpm 路径缺失时，0.2.8 起会在所有者点击�
 4. 完全退出并重新打开 Desktop。
 
 ```text
-github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.10
+github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.12
 ```
 
 已经安装旧版时，按下文的[更新步骤](#更新与回退)操作。
@@ -74,7 +74,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.10
 
 ### 下载安装包
 
-也可以打开 [Releases](https://github.com/YaoGUanquan/ai-agent-engine-deepseek/releases/latest)，下载 `ai-agent-engine-deepseek-0.2.10.tgz`，在插件管理器的“包名或地址”中填写该文件的绝对路径，再安装、启用并重启。
+也可以打开 [Releases](https://github.com/YaoGUanquan/ai-agent-engine-deepseek/releases/latest)，下载 `ai-agent-engine-deepseek-0.2.12.tgz`，在插件管理器的“包名或地址”中填写该文件的绝对路径，再安装、启用并重启。
 
 每个 Release 都提供版本说明、兼容范围和 `SHA256SUMS.txt` 校验文件。普通用户选择 `.tgz` 插件包即可；GitHub 自动生成的 “Source code” 是源码归档，供开发者使用。
 
@@ -106,7 +106,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.10
 `dsh.compatibility.verifiedThrough` 记录的版本是实测基线；Harness 更新后即使版本号超出该基线，
 插件仍会加载，设置页标注“未经实测”，不会静默禁用。
 
-安装地址中的 `#v0.2.10` 表示固定版本。重新启动 Desktop 本身不会自动变成未来的新版本；
+安装地址中的 `#v0.2.12` 表示固定版本。重新启动 Desktop 本身不会自动变成未来的新版本；
 自动更新只发生在你点击“立即更新”之后。
 
 检出更新会把未完成的目标和阶段保存在该检出的 Git 元数据目录中。依赖安装、构建或产物替换失败后，设置页保留原因并允许继续剩余步骤；重启后也能读取待完成任务。准备过程不改变原有依赖和产物，替换前再次检查分支、HEAD 和本地改动。旧的依赖及产物目录保留为备份，不自动重置源码或删除用户未跟踪文件。依赖安装使用 `--ignore-scripts`，只显式执行插件构建脚本。
@@ -126,7 +126,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.10
 例如，从 `0.2.1` 升级到当前版本时填写：
 
 ```text
-github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.10
+github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.12
 ```
 
 卸载插件不会替你删除已有对话。更新期间也不需要移除 Harness 的会话目录、记忆或项目文件。
@@ -138,7 +138,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.10
 3. 重启后，在 **插件** 页打开 `ai-agent-engine-deepseek`，核对版本、安装来源和启用状态。
 4. 打开原有对话，确认历史仍可查看；已有自定义配置也应重新核对。
 
-插件版本 `0.2.10` 与 Harness 版本 `0.2.1-rc.5` 是两个不同的版本号。更新插件不会替你升级或替换 Desktop。
+插件版本 `0.2.12` 与 Harness 版本 `0.2.1-rc.5` 是两个不同的版本号。更新插件不会替你升级或替换 Desktop。
 
 如果重启后仍显示旧版，请先确认卸载、安装操作发生在当前正在使用的 Desktop 中，再检查是否还有旧的后台实例。只下载 `.tgz` 或只打开 Release 页面不会更新已安装插件。
 
@@ -195,12 +195,23 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.2
 | 技能 | 适用场景 |
 | --- | --- |
 | `ae-grill` | 澄清需求、方案和验收标准 |
+| `ae-spec` | 将需求变成可评审原型，支持批注、修订确认与离线交付 |
 | `ae-frontend` | 开发或修复前端页面与交互 |
 | `ae-backend` | 开发后端服务、接口，排查根因 |
 | `ae-unit-test` | 编写和执行单元测试 |
 | `ae-integration-test` | 验证接口、认证、数据持久化等环节的配合 |
 | `ae-e2e-test` | 编写或执行浏览器端到端测试用例 |
 | `ae-e2e-suite` | 整理端到端测试基础设施、套件和持续集成 |
+
+### 原型、后端规范与交付验收
+
+使用 `ae-spec` 时优先检查并复用当前会话可用的宿主画板、文档预览和文件交付工具；文件可用 `present` 交付。不会假定每个宿主都有同名画板工具，展示预览也不等于交互验收。需要拖拽编辑、页面批注、修订确认和离线导出时，再使用随技能提供的独立编辑器。编辑器仅绑定本机，依赖单独安装到生成工作区，不进入插件运行时。
+
+原型初始化支持 `--output-root`；gate 和浏览器报告支持 `--artifacts-root`。先按目标项目约定解析产物根目录，避免把本地过程文档、报告和截图写进业务源码目录。无参数时保留上游默认行为。正式原型导出必须由用户确认当前修订；后续修改会使旧确认失效。
+
+后端技能包含两项独立规范：SQL 按实际数据库引擎、版本和规模审查（上游 `8da70dc`）；分页读取根记录后用 Set 去重关联键、批量查询并以 Map 按原顺序组装（上游 `cb0bbab`）。一对多、缺失值、权限、租户、软删除与分页语义都属于审查范围，不能用批量组装改变业务结果。
+
+开发与测试技能的 gate 使用既有 runner 并检查真实测试计数，区分通过、失败和阻塞；浏览器、Docker 或隔离条件缺失时只记录对应阻塞，不把静态检查当成真实环境验证。Spring Boot 画像提供构建与隔离配置线索，不代表已执行数据库测试。原型模板需要 Node.js 20.19+（20.x）或 22.12+，图片导出还需要 Chromium；各工具要求以技能内说明为准。
 
 ### 永久删除对话
 
@@ -288,7 +299,7 @@ npm run check:all
 npm pack
 ```
 
-构建后可在 Desktop 插件管理器中安装生成的 `ai-agent-engine-deepseek-0.2.10.tgz`。提交源码变更时应同步构建产物 `lib/`，保证 Git 地址安装可直接使用。
+构建后可在 Desktop 插件管理器中安装生成的 `ai-agent-engine-deepseek-0.2.12.tgz`。提交源码变更时应同步构建产物 `lib/`，保证 Git 地址安装可直接使用。
 
 使用未修改的官方 Harness `dsh-v0.2.1-rc.5` 或 `dsh-v0.2.2-rc.1` 源码完成其声明的依赖安装和完整构建后运行集成验收。入口检查 `engines.dsh` 下限，版本门禁放行不等于运行验证；生成目录和截图可通过 `AE_HARNESS_TEST_DIR`、`AE_HARNESS_OUTPUT_ROOT` 外置：
 
@@ -353,7 +364,7 @@ Host 通过 `aeRoles`（`getCatalog` / `getOverlay` / `putOverlay` / `restoreDef
 ```text
 src/              插件源码
 lib/              随版本提供的构建产物
-skills/           七项工程技能及参考资源
+skills/           八项工程技能及参考资源
 prompts/          协作提示词
 tests/            单元测试
 tools/            构建、校验与集成测试工具

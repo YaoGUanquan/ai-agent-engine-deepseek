@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-engine-deepseek",
-  "version": "0.2.10",
+  "version": "0.2.12",
   "description": "Engineering teams and conversation management for DeepSeek Harness.",
   "type": "module",
   "license": "GPL-2.0-only",
@@ -67,6 +67,7 @@
     "check": "tsc --noEmit -p tsconfig.host.json && tsc --noEmit -p tsconfig.client.json && node tools/validate.mjs",
     "test": "vitest run",
     "check:all": "npm run check && npm test && npm run build",
+    "check:prototype-browser": "node tools/check-prototype-browser.mjs",
     "test:stock": "node tools/harness-integration.mjs .harness/rc5"
   },
   "peerDependencies": {
