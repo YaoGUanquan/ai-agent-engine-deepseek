@@ -40,6 +40,7 @@ try {
   }
   cpSync(fileURLToPath(new URL('../assets/editor', import.meta.url)), root, { recursive: true, force: false, errorOnExist: true })
   renameSync(join(root, 'dependency-lock.json'), join(root, 'package-lock.json'))
+  renameSync(join(root, 'gitignore.template'), join(root, '.gitignore'))
   for (const part of ['assets', 'catalog']) mkdirSync(join(root, part))
   writeFileSync(join(root, 'spec.json'), JSON.stringify(model, null, 2) + '\n', { flag: 'wx' })
   console.log(root)
