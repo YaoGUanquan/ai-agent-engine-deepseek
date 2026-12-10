@@ -67,6 +67,23 @@ describe('browser settings service', () => {
     }
   })
 
+  it('uses the Host profile home when DSH_HOME is not exported', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ae-browser-profile-home-'))
+    directories.push(root)
+    const profileHome = join(root, 'profile-home')
+    const ctx = context()
+    ctx.provide('profileContext', { home: profileHome })
+    const service = new BrowserService(ctx, {
+      packageRoot: join(root, 'package'), platform: 'win32', arch: 'x64', env: {}, probe: async () => undefined,
+    })
+    try {
+      const status = await service.getStatus({})
+      expect(status.configPath).toBe(join(profileHome, 'ai-agent-engine', 'browser.json'))
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
   it('keeps settings available when the Host has no MCP manager', async () => {
     const { ctx, service } = await setup(false)
     try {

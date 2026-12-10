@@ -82,7 +82,7 @@ async function exists(path: string): Promise<boolean> {
 export class BrowserService extends TypertRemoteService {
   static inject = ['typert']
 
-  private readonly home: string
+  private home: string
   private readonly packageRoot: string
   private readonly platform: NodeJS.Platform
   private readonly arch: string
@@ -122,8 +122,19 @@ export class BrowserService extends TypertRemoteService {
     this.ctx.logger.warn(message, ...args)
   }
 
+  private profileHome(): string | undefined {
+    try {
+      const profile = (this.ctx as unknown as { get(name: string): unknown }).get('profileContext')
+      const home = profile && typeof profile === 'object' ? (profile as { home?: unknown }).home : undefined
+      return typeof home === 'string' && home.trim() ? home.trim() : undefined
+    } catch {
+      return undefined
+    }
+  }
+
   private async initialize(): Promise<void> {
-    this.configPath = this.options.home === undefined ? resolveBrowserConfigPath() : join(this.home, 'ai-agent-engine', 'browser.json')
+    this.home = this.options.home ?? this.profileHome() ?? process.env.DSH_HOME?.trim() ?? ''
+    this.configPath = resolveBrowserConfigPath(this.home)
     try {
       const loaded = await readBrowserConfig(this.configPath, (message, ...args) => this.warn(message, ...args))
       this.config = loaded.config

@@ -18,8 +18,8 @@ export declare class BrowserConfigError extends Error {
 }
 /** Validate a complete overlay document; unknown fields are ignored. */
 export declare function validateBrowserConfig(raw: unknown): BrowserConfig;
-/** `$DSH_HOME/ai-agent-engine/browser.json`, or undefined without DSH_HOME. */
-export declare function resolveBrowserConfigPath(): string | undefined;
+/** `$DSH_HOME/ai-agent-engine/browser.json`, or undefined without a home. */
+export declare function resolveBrowserConfigPath(home?: string): string | undefined;
 /** Read the overlay. ENOENT means defaults; other errors reject so the editor
  * cannot overwrite unreadable saved data. */
 export declare function readBrowserConfig(path: string | undefined, warn?: (message: string, ...args: unknown[]) => void): Promise<{

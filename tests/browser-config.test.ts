@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  BrowserConfigError, DEFAULT_BROWSER_CONFIG, readBrowserConfig, validateBrowserConfig, writeBrowserConfig,
+  BrowserConfigError, DEFAULT_BROWSER_CONFIG, readBrowserConfig, resolveBrowserConfigPath,
+  validateBrowserConfig, writeBrowserConfig,
 } from '../src/browser-config.ts'
 
 const directories: string[] = []
@@ -12,6 +13,18 @@ afterEach(async () => {
 })
 
 describe('browser overlay', () => {
+  it('prefers the supplied home over the process environment', () => {
+    const previous = process.env.DSH_HOME
+    process.env.DSH_HOME = '/env/home'
+    try {
+      expect(resolveBrowserConfigPath('/profile/home')).toBe(join('/profile/home', 'ai-agent-engine', 'browser.json'))
+      expect(resolveBrowserConfigPath('')).toBe(join('/env/home', 'ai-agent-engine', 'browser.json'))
+    } finally {
+      if (previous === undefined) delete process.env.DSH_HOME
+      else process.env.DSH_HOME = previous
+    }
+  })
+
   it('fills defaults while rejecting invalid providers and flags', () => {
     expect(validateBrowserConfig({ version: 1 })).toEqual(DEFAULT_BROWSER_CONFIG)
     expect(() => validateBrowserConfig({ version: 1, provider: 'chrome' })).toThrow(BrowserConfigError)

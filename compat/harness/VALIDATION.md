@@ -1,5 +1,15 @@
 # 本地验收记录
 
+## 2026-12-10：0.2.15 Desktop 设置文件路径与 Obscura 自装路径
+
+- 0.2.14 在 Desktop 设置页显示“设置文件: (不可用)”，原因是 Host 进程没有导出 `DSH_HOME`，浏览器服务只从该环境变量解析配置路径。用户自装的 `D:\obscura\obscura.exe` 与 `D:\obscura\mcp\obscura.exe` 也不在 Host 的 `PATH`，按设计不会被任意磁盘扫描发现。
+- 改为优先读取宿主 `profileContext.home`，再回退 `DSH_HOME`；修复后设置页可写入 `<home>/ai-agent-engine/browser.json`，用户可在“Obscura 路径”显式填写 `D:\obscura\obscura.exe` 或 `D:\obscura\mcp\obscura.exe`。
+- `npm run check:all`：41 个测试文件的 217 项测试、Host/Client 类型检查、公开资源与 Obscura manifest 校验和构建通过；客户端产物 266336 字节，gzip 53218 字节。
+- 新增 `profileContext.home` 回归（不依赖 `DSH_HOME`）和显式 home 覆盖测试。
+- 插件仍不做任意目录扫描；只按配置路径、`AE_OBSCURA_BIN`、`PATH`、内置副本顺序解析。
+
+验证边界：本节尚未在安装 0.2.15 后的真实 Desktop 上完成设置保存与 MCP 导航验收；该项留到更新后复核。
+
 ## 2026-12-10：0.2.14 浏览器验收设置页解包修复
 
 - 0.2.13 的设置页把 Host RPC 的 `{ ok, value }` 当成状态对象，`draft` 始终为空，页面停在“正在读取浏览器验收状态…”。宿主诊断日志显示 `aeBrowser/getStatus` 每次约 8ms 完成，确认问题只在前端消费层。

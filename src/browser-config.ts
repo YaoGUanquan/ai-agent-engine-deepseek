@@ -69,11 +69,11 @@ export function validateBrowserConfig(raw: unknown): BrowserConfig {
   }
 }
 
-/** `$DSH_HOME/ai-agent-engine/browser.json`, or undefined without DSH_HOME. */
-export function resolveBrowserConfigPath(): string | undefined {
-  const home = process.env.DSH_HOME?.trim()
-  if (!home) return undefined
-  return join(home, 'ai-agent-engine', 'browser.json')
+/** `$DSH_HOME/ai-agent-engine/browser.json`, or undefined without a home. */
+export function resolveBrowserConfigPath(home?: string): string | undefined {
+  const root = home?.trim() || process.env.DSH_HOME?.trim()
+  if (!root) return undefined
+  return join(root, 'ai-agent-engine', 'browser.json')
 }
 
 /** Read the overlay. ENOENT means defaults; other errors reject so the editor

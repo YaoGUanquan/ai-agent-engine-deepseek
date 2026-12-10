@@ -33,7 +33,7 @@ export interface BrowserServiceOptions {
 export declare class BrowserService extends TypertRemoteService {
     private readonly options;
     static inject: string[];
-    private readonly home;
+    private home;
     private readonly packageRoot;
     private readonly platform;
     private readonly arch;
@@ -51,6 +51,7 @@ export declare class BrowserService extends TypertRemoteService {
     constructor(ctx: Context, options?: BrowserServiceOptions);
     protected [Service.init](): Promise<void>;
     private warn;
+    private profileHome;
     private initialize;
     private attachManager;
     private installed;
