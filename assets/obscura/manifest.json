@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "platform": "win32-x64",
+  "version": "0.2.8",
+  "asset": "obscura-x86_64-windows-0.2.8.zip",
+  "sha256": "467bce9ce8b3c8dbc5759b0da3aa22737b6d2ceba50c819bb602093768a54417",
+  "size": 72738380,
+  "source": "https://github.com/h4ckf0r0day/obscura/releases/tag/v0.2.8",
+  "license": "Apache-2.0"
+}

@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 
-export type ModuleId = 'engineering' | 'roles' | 'deletion' | 'update'
+export type ModuleId = 'engineering' | 'roles' | 'browser' | 'deletion' | 'update'
 export interface ModuleStatus {
   state: 'waiting' | 'ready' | 'unavailable'
   reason?: 'services' | 'interface' | 'initialization' | 'storage'
@@ -12,6 +12,7 @@ export function initialModuleStatuses(): ModuleStatuses {
   return {
     engineering: { state: 'waiting', reason: 'services' },
     roles: { state: 'waiting', reason: 'services' },
+    browser: { state: 'waiting', reason: 'services' },
     deletion: { state: 'waiting', reason: 'services' },
     update: { state: 'waiting', reason: 'services' },
   }

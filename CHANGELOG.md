@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.13 - 2026-12-10
+
+- 同步 Codex 上游 0.6.0 最终版（`1ceb95d`）：前后端开发默认运行 Lint，按项目配置补跑缺项；六个交付 gate 记录 Lint 命令、范围、cwd 和阻塞原因。
+- 新增后端 Python/Go/Rust/Java/C/C++/C# lint 模板与入口，新增前端 JavaScript/TypeScript/Vue ESLint 模板与入口；纯文档修改跳过代码 Lint，项目已有规则与阈值优先。
+- 同步上游原型浏览器验收修复：Windows realpath/RUNNER_TEMP 启动、workspace 响应校验和失败响应日志。
+- 新增设置页「浏览器验收」：查看用户自装、插件内置、已安装副本和当前生效的 Obscura 版本；支持自动/仅用户/强制内置、安装/更新内置副本、重启 MCP。
+- 插件通过宿主 `mcpManager` 注册 `obscura` MCP（`obscura mcp`），工具以 `mcp__obscura__*` 出现；用户已有同名配置时复用，不重复注册。
+- `browser.mjs` 新增 Obscura MCP provider，`auto` 顺序为 Obscura → Slipwing → Playwright，仍输出 `browser-report.json` 与截图供 gate 使用。
+- Windows x64 发行包携带 Obscura `0.2.8` ZIP 与 Apache-2.0 许可证；插件升级时按包内 manifest 更新内置副本，用户自装版本不被覆盖。
+
 ## 0.2.12 - 2026-12-04
 
 - 原型忽略规则以普通模板名随包分发，初始化时还原为 `.gitignore`，避免 npm 排除点文件后使依赖、导出、批准与扩展信任记录失去忽略规则。

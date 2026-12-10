@@ -4,3 +4,5 @@ coverage/
 output/
 *.tgz
 *.tsbuildinfo
+assets/obscura/*.zip
+assets/obscura/*.download-*

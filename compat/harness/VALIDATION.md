@@ -1,5 +1,16 @@
 # 本地验收记录
 
+## 2026-12-10：0.2.13 上游 0.6.0 最终版与 Obscura 浏览器验收
+
+- 同步上游 `5944143..1ceb95d` 的 6 个提交、36 个文件：前后端默认 Lint、六个 gate 的 Lint 命令/范围记录、原型浏览器验收 realpath/RUNNER_TEMP 与 workspace 响应校验。保留本仓库的 `--artifacts-root`、DSH 文案和宿主适配。
+- `npm run check:all`：Host/Client 类型检查、公开资源与 Obscura manifest 校验、41 个测试文件的 214 项测试和构建通过；构建产物客户端 266051 字节，gzip 53205 字节，在 320000/60000 字节预算内。
+- 真实 Obscura `0.2.8`：从官方 `obscura-x86_64-windows.zip` 下载并校验 SHA-256（`467bce9c…a54417`，72738380 字节），安装到临时 `DSH_HOME` 后 `obscura.exe --version` 返回 0.2.8；`browser.mjs` 通过真实 MCP stdio 完成本地合成页面的 navigate、fill、click、expectText 和 PNG 截图，报告状态 `passed`。
+- 浏览器设置模块用 fake `mcpManager` 验证注册参数、用户路径优先、配置写入和宿主无 MCP 时的降级；未把本构建安装到当前 Desktop profile，也未在真实模型会话中触发 `mcp__obscura__*` 工具。
+- Lint 真实样本：前端 ESLint 报 `no-unsafe-finally`，后端 Ruff 报 `too-many-nested-blocks`，Java Checkstyle 报 `NestedIfDepth`，退出码均为 1；本机未安装 `golangci-lint`，Go 检查按阻塞处理。
+- 打包资产已生成：`assets/obscura/manifest.json`、Apache-2.0 `LICENSE` 与 73MB ZIP；ZIP 不进入 Git，发布前由 `npm run fetch:obscura` 获取。`npm pack` 清单包含 ZIP、LICENSE、manifest 和四份浏览器脚本，包大小 72862130 字节。
+
+验证边界：真实 Obscura 验收只覆盖 Windows x64、本地合成页面和当前 MCP 客户端；非 Windows 内置资产、复杂 SPA/WebGL、真实用户数据、完整模型团队流程和当前 profile 的实际插件更新均未验证。设置页的宿主/界面热更新需要在隔离 profile 中重新加载后才能作为运行证据。
+
 ## 2026-11-16：0.2.8 安装依赖与 Desktop 运行时恢复
 
 - 实际用户安装 0.2.7 后，Host 日志为 `Unknown agent preset: standard`，当前预设列表为空。profile 的依赖覆盖将插件带入的 `dsh-agent-preset` 固定为 0.2.2-rc.1，遮蔽 0.2.2-rc.3 内置包，导致标准等四个预设被兼容门禁禁用。此前 0.2.7 源码链接冒烟未覆盖这一安装依赖差异。

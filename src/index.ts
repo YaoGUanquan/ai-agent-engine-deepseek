@@ -52,6 +52,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       enabled: () => config.rolesEnabled.get(), rolesPath: config.rolesPath,
     })
   })
+  mountModule(ctx, 'browser', ['typert'], {}, statuses, async scope => {
+    const { BrowserService } = await import('./browser-service.ts')
+    await scope.plugin(BrowserService)
+  })
   mountModule(ctx, 'deletion', [
     'agents', 'sessions', 'sessionPersistence', 'sessionQuery', 'storageDomain',
     'workspaceRegistry', 'typert', 'remoteAccess',

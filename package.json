@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-engine-deepseek",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "description": "Engineering teams and conversation management for DeepSeek Harness.",
   "type": "module",
   "license": "GPL-2.0-only",
@@ -22,6 +22,9 @@
   "files": [
     "lib/",
     "skills/",
+    "assets/obscura/manifest.json",
+    "assets/obscura/LICENSE",
+    "assets/obscura/*.zip",
     "prompts/",
     "cordis.patch.yml",
     "compat/harness/VALIDATION.md",
@@ -68,6 +71,7 @@
     "test": "vitest run",
     "check:all": "npm run check && npm test && npm run build",
     "check:prototype-browser": "node tools/check-prototype-browser.mjs",
+    "fetch:obscura": "node tools/fetch-obscura.mjs",
     "test:stock": "node tools/harness-integration.mjs .harness/rc5"
   },
   "peerDependencies": {

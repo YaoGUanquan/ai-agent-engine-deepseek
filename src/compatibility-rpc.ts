@@ -27,7 +27,7 @@ export const compatibilityRpc: TypertRemoteContribution = {
     }],
     result: {
       mode: 'strict', typeSymbol: 'ai-agent-engine-deepseek#statusResult',
-      create: () => z_strictObject({ engineering: status, roles: status, deletion: status, update: status }),
+      create: () => z_strictObject({ engineering: status, roles: status, browser: status, deletion: status, update: status }),
     },
   }],
 }

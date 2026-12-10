@@ -26,6 +26,8 @@ import { initialModuleStatuses, mountModule } from './module-runtime.ts'
 import { CompatibilitySettingsPage } from './compatibility-settings.tsx'
 import { UpdateSettingsPage } from './update-settings.tsx'
 import type { UpdateRemote } from './update-contract.ts'
+import { BrowserSettingsPage } from './browser-settings.tsx'
+import type { BrowserRemote } from './browser-contract.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap { 'ai-agent-engine': LocaleKey }
@@ -102,6 +104,15 @@ export async function apply(ctx: Context): Promise<void> {
     label: translate('compatibility.section'), locale: 'ai-agent-engine',
     inject: () => ({ remote: ctx.get('remote.aeCompatibility'), clientStatuses: statuses }),
   }, CompatibilitySettingsPage))
+  const browserRemote = ctx.get('remote.aeBrowser') as BrowserRemote | undefined
+  if (browserRemote !== undefined) {
+    statuses.browser = { state: 'ready' }
+    ctx.slots.inject('settings.section', () => ctx.slots.register({
+      name: 'settings.section', id: 'ai-agent-engine-browser', order: 419,
+      label: translate('browser.section'), locale: 'ai-agent-engine',
+      inject: () => ({ browser: browserRemote }),
+    }, BrowserSettingsPage))
+  }
   const updateRemote = ctx.get('remote.aeUpdate') as UpdateRemote | undefined
   if (updateRemote !== undefined) {
     // The update section only exists when the Host mounted its namespace.

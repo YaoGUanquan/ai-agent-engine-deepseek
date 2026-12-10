@@ -19,5 +19,5 @@ compatibility: Initializer needs Node.js 20 or newer. The optional Vue and Vite 
 
 - 在规格中记录页面、主流程、发现入口和适用的异常状态。把校验、权限和数据口径写进对应页面规则，按按钮添加热区。待确认问题留在页面批注里。
 - 交付编辑链接、起始页及可复查操作路径。修订号以保存或检查命令为准；用户确认当前修订后执行正式导出。
-- 优先使用项目已有浏览器 runner。Windows 本机可用 [浏览器验收](references/browser.md) 中的 Slipwing 适配器。仅在临时数据或明确授权的隔离目标执行 browser 流程。无浏览器时进行 UI/UX 静态审查，不声称视觉通过。
+- 优先使用项目已有浏览器 runner。若本会话存在 `mcp__obscura__*` 工具，优先用 Obscura MCP；否则用 [浏览器验收](references/browser.md) 中的 Obscura/Slipwing/Playwright 适配器。仅在临时数据或明确授权的隔离目标执行 browser 流程。无浏览器时进行 UI/UX 静态审查，不声称视觉通过。
 - 用户项目中的目录扩展须信任具体文件版本后启用。保留资源来源；批注和截图只含准备交付的信息。

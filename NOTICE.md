@@ -7,9 +7,9 @@
 本项目基于 [AI Agent Engine for Codex](https://github.com/YaoGUanquan/codex-ai-agent-engine)
 的工程技能设计，适配 DeepSeek Harness 的原生插件和 Agent Teams。
 八项工程技能参考并改编自该项目的 `0.6.0` 版本，固定参考提交为
-`5944143761b8b8d53d2dae82ead8ffba42501aaf`。包含 SQL 按引擎审查
-（`8da70dc`）、关联数据去重与批量组装（`cb0bbab`）、交付门槛、浏览器验收、
-Spring Boot 画像及可编辑需求原型，并保留 DSH 专用协作约定。
+`1ceb95d7323a22a0e9903be8abbaa07b21c85ed7`。包含 SQL 按引擎审查
+（`8da70dc`）、关联数据去重与批量组装（`cb0bbab`）、前后端默认 Lint、
+交付门槛、浏览器验收、Spring Boot 画像及可编辑需求原型，并保留 DSH 专用协作约定。
 
 后端数据说明链接到 PlanetScale database-skills 的固定公开版本
 `f6ed002d03084cb39c01d1d58904d47a36f5322a`，仅作资料引用；未复制其代码。
@@ -38,6 +38,14 @@ Codex 版项目将 [jiangqiang1996/ai-agent-engine](https://gitee.com/jiangqiang
 ## Zod
 
 浏览器构建产物包含 MIT 许可的 Zod，全文见 [Zod 许可证](licenses/zod.txt)。
+
+## Obscura
+
+浏览器验收可选使用 [Obscura](https://github.com/h4ckf0r0day/obscura) `0.2.8`
+（Apache-2.0），全文见 [Obscura 许可证](assets/obscura/LICENSE)。Windows x64
+压缩包作为独立可执行文件随插件发行包分发，安装到用户数据目录后由插件调用；
+它不与插件代码合并，也不改变 Obscura 自身的许可证。用户自装的 Obscura
+优先使用，插件不会覆盖或修改用户文件。
 
 ## 补充设计参考
 

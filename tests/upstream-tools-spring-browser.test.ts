@@ -48,7 +48,10 @@ test('browser falls back on startup failure but never after a page assertion fai
   })
   assert.equal(unavailable.status, 'passed')
   assert.equal(unavailable.tool.name, 'playwright')
-  assert.deepEqual(unavailable.startup, [{ tool: 'slipwing', status: 'unavailable' }])
+  assert.deepEqual(unavailable.startup, [
+    { tool: 'obscura', status: 'unavailable' },
+    { tool: 'slipwing', status: 'unavailable' },
+  ])
   const requested = await verifyBrowser({ ...scenario, tool: 'slipwing' }, {
     slipwing: () => null,
     playwright: () => { throw Error('unexpected fallback') },

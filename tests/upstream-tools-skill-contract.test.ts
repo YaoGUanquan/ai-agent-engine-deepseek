@@ -46,8 +46,20 @@ test('all six skills retain explicit triggering and teammate ownership guidance'
 
 test('browser copies and Spring profile copies remain identical', () => {
   const browser = read('ae-frontend/scripts/browser.mjs')
-  for (const skill of ['ae-e2e-test','ae-e2e-suite']) expect(read(skill + '/scripts/browser.mjs')).toBe(browser)
+  for (const skill of ['ae-e2e-test','ae-e2e-suite','ae-spec']) expect(read(skill + '/scripts/browser.mjs')).toBe(browser)
   expect(read('ae-unit-test/scripts/spring-profile.mjs')).toBe(read('ae-integration-test/scripts/spring-profile.mjs'))
+})
+
+test('bundled lint entrypoints and assets are present', () => {
+  for (const file of [
+    'ae-backend/scripts/lint.mjs',
+    'ae-backend/scripts/lint-java.mjs',
+    'ae-backend/references/lint.md',
+    'ae-backend/references/languages.md',
+    'ae-frontend/scripts/lint.mjs',
+    'ae-frontend/references/lint.md',
+    'ae-frontend/assets/lint/eslint/eslint.config.mjs',
+  ]) expect(read(file).length).toBeGreaterThan(0)
 })
 
 test('frontend guidance discovers host browser and preview capabilities before CLI fallback', () => {

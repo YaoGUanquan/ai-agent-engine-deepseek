@@ -13,6 +13,9 @@ const editorDependencies = {
   'assets/editor/core/workspace.mjs': ['qrcode-generator'],
   'assets/editor/scripts/export.mjs': ['fflate', 'playwright'],
 }
+const lintDependencies = {
+  'assets/lint/eslint/eslint.config.mjs': ['@typescript-eslint/parser', 'vue-eslint-parser'],
+}
 function contained(root, target) {
   const path = relative(root, realpathSync(target))
   return path !== '..' && !path.startsWith('../') && !path.startsWith('..\\') && !isAbsolute(path)
@@ -100,7 +103,8 @@ for (const name of expected) {
             assert.ok(existsSync(target) && contained(root, target), `Missing or escaping script dependency: ${file}: ${dependency}`)
           } else {
             assert.ok(builtinModules.includes(dependency.replace(/^node:/, ''))
-              || (name === 'ae-spec' && editorDependencies[label]?.includes(dependency)), `Undeclared script dependency: ${file}: ${dependency}`)
+              || (name === 'ae-spec' && editorDependencies[label]?.includes(dependency))
+              || (name === 'ae-frontend' && lintDependencies[label]?.includes(dependency)), `Undeclared script dependency: ${file}: ${dependency}`)
           }
         }
       }
@@ -121,4 +125,13 @@ assert.deepEqual(editorLock.packages[''].devDependencies, editorPackage.devDepen
 for (const [name, version] of Object.entries({ ...editorPackage.dependencies, ...editorPackage.devDependencies })) {
   assert.equal(editorLock.packages[`node_modules/${name}`].version, version)
 }
-console.log('Validated version, eight skills, script closure, template lock, public content and plugin-only package contents.')
+const obscuraManifest = JSON.parse(readFileSync('assets/obscura/manifest.json', 'utf8'))
+assert.equal(obscuraManifest.schemaVersion, 1)
+assert.equal(obscuraManifest.platform, 'win32-x64')
+assert.match(obscuraManifest.asset, /^[a-z0-9._-]+\.zip$/i)
+assert.match(obscuraManifest.sha256, /^[a-f0-9]{64}$/i)
+assert.ok(obscuraManifest.size > 0)
+assert.ok(existsSync('assets/obscura/LICENSE'))
+const obscuraZip = resolve('assets', 'obscura', obscuraManifest.asset)
+if (existsSync(obscuraZip)) assert.equal(statSync(obscuraZip).size, obscuraManifest.size)
+console.log('Validated version, eight skills, lint assets, Obscura manifest, script closure, template lock, public content and plugin-only package contents.')
