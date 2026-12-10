@@ -31,11 +31,11 @@ const status: BrowserStatusView = {
 
 function remote(initial = status): BrowserRemote {
   return {
-    getStatus: vi.fn(async () => initial),
-    saveConfig: vi.fn(async (config) => ({ ...initial, config })),
-    installBundled: vi.fn(async () => initial),
-    restartMcp: vi.fn(async () => initial),
-  }
+    getStatus: vi.fn(async () => ({ ok: true, value: initial })),
+    saveConfig: vi.fn(async (config: typeof initial.config) => ({ ok: true, value: { ...initial, config } })),
+    installBundled: vi.fn(async () => ({ ok: true, value: initial })),
+    restartMcp: vi.fn(async () => ({ ok: true, value: initial })),
+  } as unknown as BrowserRemote
 }
 
 function page(rpc: BrowserRemote) {
@@ -49,6 +49,15 @@ describe('browser settings page', () => {
     expect(screen.getByText(/0\.2\.7/).textContent).toContain(en['browser.updateAvailable'])
     expect(screen.getAllByText(/0\.2\.6/).length).toBeGreaterThan(0)
     expect(screen.getByText(en['browser.mcpConnected'])).toBeTruthy()
+  })
+
+  it('surfaces a rejected RemoteResult instead of staying in loading', async () => {
+    const rpc = {
+      ...remote(),
+      getStatus: vi.fn(async () => ({ ok: false, error: new Error('host rejected') })),
+    } as unknown as BrowserRemote
+    render(page(rpc))
+    expect(await screen.findByText('host rejected')).toBeTruthy()
   })
 
   it('saves settings through the remote and never invents a successful install', async () => {

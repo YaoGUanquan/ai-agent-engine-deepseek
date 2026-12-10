@@ -1,5 +1,15 @@
 # 本地验收记录
 
+## 2026-12-10：0.2.14 浏览器验收设置页解包修复
+
+- 0.2.13 的设置页把 Host RPC 的 `{ ok, value }` 当成状态对象，`draft` 始终为空，页面停在“正在读取浏览器验收状态…”。宿主诊断日志显示 `aeBrowser/getStatus` 每次约 8ms 完成，确认问题只在前端消费层。
+- 修复 `src/browser-settings.tsx`，对 `getStatus`、`saveConfig`、`installBundled`、`restartMcp` 统一解包；`ok:false` 进入现有错误状态，不再无限 loading。
+- `npm run check:all`：41 个测试文件的 215 项测试、Host/Client 类型检查、公开资源与 Obscura manifest 校验和构建通过；客户端产物 266336 字节，gzip 53218 字节，在 320000/60000 字节预算内。
+- 新增包装返回和拒绝返回回归测试；remote mock 返回 `{ ok: true, value }`，去掉解包会失败；错误包装会显示具体消息。
+- 宿主端接口、`{ ok, value }` 协议、Obscura 0.2.8 资产和兼容范围不变。
+
+验证边界：本节只记录单元测试与宿主日志证据；真实 Desktop 设置页需在安装 0.2.14 后复核，当前未把该构建替换为用户正在使用的 profile。
+
 ## 2026-12-10：0.2.13 上游 0.6.0 最终版与 Obscura 浏览器验收
 
 - 同步上游 `5944143..1ceb95d` 的 6 个提交、36 个文件：前后端默认 Lint、六个 gate 的 Lint 命令/范围记录、原型浏览器验收 realpath/RUNNER_TEMP 与 workspace 响应校验。保留本仓库的 `--artifacts-root`、DSH 文案和宿主适配。

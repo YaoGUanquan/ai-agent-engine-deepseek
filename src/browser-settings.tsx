@@ -14,6 +14,16 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+async function unwrap<T>(call: Promise<unknown>): Promise<T> {
+  const result = await call
+  if (result && typeof result === 'object' && 'ok' in result) {
+    const wrapped = result as { ok: boolean; value?: T; error?: unknown }
+    if (!wrapped.ok) throw wrapped.error
+    return wrapped.value as T
+  }
+  return result as T
+}
+
 function sourceKey(source: string): LocaleKey {
   switch (source) {
     case 'configured': return 'browser.sourceConfigured'
@@ -36,7 +46,7 @@ export function BrowserSettingsPage({ browser, t }: BrowserSettingsProps) {
     if (!browser) return
     const current = ++generation.current
     try {
-      const next = await browser.getStatus({})
+      const next = await unwrap<BrowserStatusView>(browser.getStatus({}))
       if (current !== generation.current) return
       setStatus(next)
       setDraft(current => initial || (!editing.current && current === undefined) ? next.config : current)
@@ -68,7 +78,7 @@ export function BrowserSettingsPage({ browser, t }: BrowserSettingsProps) {
     setPhase('saving')
     setMessage('')
     try {
-      const next = await browser.saveConfig(draft)
+      const next = await unwrap<BrowserStatusView>(browser.saveConfig(draft))
       if (current !== generation.current) return
       setStatus(next)
       setDraft(next.config)
@@ -88,7 +98,7 @@ export function BrowserSettingsPage({ browser, t }: BrowserSettingsProps) {
     setPhase('installing')
     setMessage('')
     try {
-      const next = await browser.installBundled({})
+      const next = await unwrap<BrowserStatusView>(browser.installBundled({}))
       if (current !== generation.current) return
       setStatus(next)
       setDraft(next.config)
@@ -106,7 +116,7 @@ export function BrowserSettingsPage({ browser, t }: BrowserSettingsProps) {
     if (!browser) return
     const current = ++generation.current
     try {
-      const next = await browser.restartMcp({})
+      const next = await unwrap<BrowserStatusView>(browser.restartMcp({}))
       if (current !== generation.current) return
       setStatus(next)
       setPhase('ready')
