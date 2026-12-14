@@ -14,16 +14,39 @@ await build({
 })
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const baseline = ['react', 'react-dom', 'react/jsx-runtime', '@deepseek-ai/cordis', '@deepseek-ai/dsh-client-store', '@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/dsh-client-ui-primitives']
+// The Host's team client moved out of the experimental namespace in 0.3.0.
+// The inlined fallback is only mounted when the Host configures no team client
+// row; keep the experimental bundle it was tested against, and accept the
+// official one where only that package is installed.
+const teamClientIds = [
+  '@deepseek-ai/dsh-experimental-client-ui-agent-team',
+  '@deepseek-ai/dsh-client-ui-agent-team',
+]
+
+/** Resolve the first installed team client bundle for the current Host generation. */
+function resolveTeamClient() {
+  for (const id of teamClientIds) {
+    try {
+      return fileURLToPath(import.meta.resolve(`${id}/client`))
+    } catch {
+      // Try the next supported generation.
+    }
+  }
+  throw new Error(`Cannot resolve a Harness Team client bundle (tried ${teamClientIds.join(', ')})`)
+}
+
 await build({
   entryPoints: ['src/client.tsx'], outfile: join(outdir, 'client.js'), bundle: true,
   format: 'cjs', platform: 'browser', target: 'es2022',
+  // The browser artifact ships to every profile; keep its transfer size bounded.
+  minify: true,
   // Preserve bundled string values without multiline trailing whitespace.
   supported: { 'template-literal': false },
   external: [...baseline, ...pkg.dsh.client.external],
   plugins: [{
     name: 'harness-team-client',
     setup(builder) {
-      builder.onResolve({ filter: /^@deepseek-ai\/dsh-experimental-client-ui-agent-team\/client$/ }, () => ({
+      builder.onResolve({ filter: /^ae-team-client$/ }, () => ({
         path: 'agent-team-client',
         namespace: 'harness-client',
       }))
@@ -31,14 +54,16 @@ await build({
         // Official bundles register a lazy CJS factory, rather than exporting ESM.
         // Capture only the registration at build time; execute its body inside our feature scope.
         const registrations = []
-        const path = fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-experimental-client-ui-agent-team/client'))
+        const path = resolveTeamClient()
         runInNewContext(readFileSync(path, 'utf8'), {
           window: { __ModuleLoader__: { load: registration => registrations.push(registration) } },
         }, { timeout: 1000 })
         const [registration] = registrations
-        if (registrations.length !== 1 || registration?.id !== '@deepseek-ai/dsh-experimental-client-ui-agent-team'
+        if (registrations.length !== 1 || !teamClientIds.includes(registration?.id)
           || typeof registration.factory !== 'function') throw new Error('Unsupported Harness Team client bundle')
-        return { contents: `module.exports = (${registration.factory.toString()})(require);`, loader: 'js' }
+        // Wrap the plugin in a named export so CJS/ESM interop cannot turn the
+        // plugin object into a nested module default.
+        return { contents: `module.exports = { aeTeamPlugin: (${registration.factory.toString()})(require) };`, loader: 'js' }
       })
     },
   }],

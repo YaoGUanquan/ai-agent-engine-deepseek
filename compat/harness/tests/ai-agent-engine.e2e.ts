@@ -31,13 +31,13 @@ describe('AI Agent Engine runtime compatibility', () => {
     }
   })
 
-  it('keeps the peer fallback within its declared rc.5 compatibility window', async () => {
+  it('keeps the peer fallback within its declared two-generation window', async () => {
     const manifest = JSON.parse(await readFile(join(pluginRoot, 'package.json'), 'utf8'))
     const { engines: _engines, ...peerManifest } = manifest
-    for (const runtime of ['0.2.1-rc.5', '0.2.1-rc.6', '0.2.1-rc.7', '0.2.1']) {
+    for (const runtime of ['0.2.1-rc.5', '0.2.1-rc.6', '0.2.1-rc.7', '0.2.1', '0.2.2-rc.1', '0.2.2', '0.3.0-rc.1']) {
       expect(evaluatePluginCompatibility(peerManifest, {}, runtime)).toBeUndefined()
     }
-    for (const runtime of ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-rc.1', '0.2.2', '1.0.0']) {
+    for (const runtime of ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.4.0', '1.0.0']) {
       expect(evaluatePluginCompatibility(peerManifest, {}, runtime)).toMatchObject({
         exempted: false,
         requirements: { '@deepseek-ai/dsh-agent': manifest.peerDependencies['@deepseek-ai/dsh-agent'] },
@@ -121,7 +121,7 @@ describe('AI Agent Engine real profile and browser', () => {
     await settings.getByText('Plugin status', { exact: true }).click()
     const status = settings.locator('[data-ae-compatibility]')
     await expect.poll(() => status.innerText(), { timeout: 5000 }).not.toMatch(/Unavailable|waiting|unavailable/)
-    expect((await status.innerText()).match(/\bAvailable\b/g)).toHaveLength(8)
+    expect((await status.innerText()).match(/\bAvailable\b/g)).toHaveLength(10)
     await settings.getByRole('button', { name: 'Close', exact: true }).click()
     await settings.waitFor({ state: 'detached' })
   })
@@ -246,7 +246,7 @@ describe('AI Agent Engine real profile and browser', () => {
     const observedRow = observer.locator(`[data-row-key="session:${root.id}"]`)
     await observedRow.waitFor()
     await observedRow.click()
-    await observer.getByRole('button', { name: 'Agent Team', exact: true }).click()
+    await observer.getByRole('button', { name: /Agent team/i, exact: true }).click()
     const teamPanel = observer.locator('[data-team-panel]')
     await expect.poll(() => teamPanel.innerText()).toContain('Backend engineer')
     expect(await teamPanel.innerText()).toContain('Frontend engineer')
@@ -477,7 +477,7 @@ describe('AI Agent Engine independent module composition', () => {
         const settings = coexistPage.getByRole('dialog', { name: 'Settings', exact: true })
         await settings.getByText('Plugin status', { exact: true }).click()
         await expect.poll(() => settings.locator('[data-ae-compatibility] tbody td:last-child').allTextContents())
-          .toEqual(['Available', 'Available', 'Available', 'Available'])
+          .toEqual(['Available', 'Available', 'Available', 'Available', 'Available'])
       } finally { await coexistBrowser.close() }
       if (engineering) {
         const adapter = new MockAdapter(['hang'])

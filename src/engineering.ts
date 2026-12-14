@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import { renderLeadPolicy } from './role-catalog.ts'
 import { resolveRoleCatalog } from './role-catalog-io.ts'
+import { generationOrder, mountFirstPlugin } from './host-plugins.ts'
 
 export const name = 'ai-agent-engine-engineering'
 export const inject = ['systemPrompt', 'tools', 'agents', 'agentTeams', 'agentPresets']
@@ -112,7 +113,11 @@ export async function apply(ctx: Context, config: EngineeringConfig): Promise<vo
       }
     })()
   }
-  if (config.teamTools) await ctx.plugin(await import('@deepseek-ai/dsh-experimental-tool-agent-team'))
+  if (config.teamTools) {
+    await mountFirstPlugin(ctx, generationOrder(
+      ctx, '@deepseek-ai/dsh-tool-agent-team', '@deepseek-ai/dsh-experimental-tool-agent-team',
+    ).map(specifier => ({ specifier })))
+  }
   if (disposed) return
   let initialGeneration: number
   do {

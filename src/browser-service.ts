@@ -97,6 +97,7 @@ export class BrowserService extends TypertRemoteService {
   private installing = false
   private error?: string
   private readonly ready: Promise<void>
+  private autoUpdate?: Promise<void>
 
   constructor(ctx: Context, private readonly options: BrowserServiceOptions = {}) {
     super(ctx, 'aeBrowser')
@@ -108,9 +109,12 @@ export class BrowserService extends TypertRemoteService {
     this.probe = options.probe
     this.ready = this.initialize()
     this.attachManager()
-    this.ctx.effect(() => () => {
+    this.ctx.effect(() => async () => {
       this.registration?.()
       this.registration = undefined
+      // Unload waits for a started bundled install so a remover cannot delete
+      // the DSH home while extraction still holds files (Windows EBUSY).
+      await this.autoUpdate?.catch(() => {})
     }, 'aeBrowser.registration()')
   }
 
@@ -147,7 +151,9 @@ export class BrowserService extends TypertRemoteService {
     } catch (error) {
       this.error = messageOf(error)
     }
-    void this.maybeAutoUpdate()
+    const pending = this.maybeAutoUpdate()
+    void pending.catch(() => {})
+    this.autoUpdate = pending
   }
 
   private attachManager(): void {

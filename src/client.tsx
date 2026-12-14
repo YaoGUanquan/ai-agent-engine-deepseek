@@ -133,8 +133,11 @@ export async function apply(ctx: Context): Promise<void> {
         ['@deepseek-ai/dsh-client-ui-agent-team', '@deepseek-ai/dsh-experimental-client-ui-agent-team'].includes(entry.options.name) && !entry.disabled)
       const existing = scope.slots.entries('conversation.session.header.actions').some(entry => entry.options.id === 'agent-team')
       if (!configured && !existing) {
-        const official = await import('@deepseek-ai/dsh-experimental-client-ui-agent-team/client')
-        await scope.plugin(official)
+        // Build-time inlined Host team client; the build resolves the tested
+        // 0.2.x experimental bundle first and accepts the official 0.3 one.
+        const official = await import('ae-team-client')
+        const plugin = official.aeTeamPlugin
+        await scope.plugin(plugin)
       }
       installTeamPresentation(scope)
       installTeamBoardOwnerLabels(scope)
@@ -161,7 +164,7 @@ function mountDeletion(ctx: Context): void {
       ctx.uiWorkspace.startSession()
     }
   }
-  ctx.remote.$on('api-session/removed', id => { leaveDeleted([id]) })
+  ctx.remote.$on('api-session/removed', (id: SessionId) => { leaveDeleted([id]) })
   const controller = createDeletionController(remote, leaveDeleted)
   ctx.effect(() => () => controller.dispose())
   const requestDeletion: Controller['request'] = async (sessionId, title) => {

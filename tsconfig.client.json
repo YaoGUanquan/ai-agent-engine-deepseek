@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/client.tsx"],
+  "include": ["src/client.tsx", "src/ae-team-client.d.ts"],
   "exclude": ["tests"]
 }
