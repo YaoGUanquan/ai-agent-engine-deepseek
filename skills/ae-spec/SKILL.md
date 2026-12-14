@@ -7,7 +7,9 @@ compatibility: Initializer needs Node.js 20 or newer. The optional Vue and Vite 
 
 # 可编辑需求原型
 
-仅在用户明确要求 `ae-spec`、AE 可编辑需求原型，或负责人明确委派该技能时触发。一般需求讨论、画图或文件展示不自动启动独立编辑器。工程团队中的职责、交接与能力检查见 [DSH 协作约定](references/teammate.md)。
+仅在用户明确要求 `ae-spec`、AE 可编辑需求原型，或负责人明确委派该技能时触发。一般需求讨论、画图或文件展示不自动启动独立编辑器。工程团队中的职责、交接与能力检查见 [队友任务约定](references/teammate.md)。
+
+围绕要验证的用户决策设计可编辑、可操作的本地原型。依据现有设计、目标设备和操作路径选择页面拆分、布局、组件和交互。仅评审时检查已有版本并反馈问题。制作或修订时复用工作区，首次创建才从项目根运行 [初始化脚本](scripts/init.mjs)，传入工作区名和可选标题。按需查阅 [编辑与导出](references/editor.md)。
 
 ## 宿主优先与工程模式
 

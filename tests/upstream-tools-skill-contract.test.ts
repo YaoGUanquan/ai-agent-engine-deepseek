@@ -12,17 +12,19 @@ test('backend retains engine-aware SQL delivery review from 8da70dc', () => {
     '`EXPLAIN ANALYZE` 会执行语句', '标明未核实的性能假设',
     'f6ed002d03084cb39c01d1d58904d47a36f5322a', 'MySQL / InnoDB', 'PostgreSQL', 'Vitess 或 Neki',
   ]) expect(text).toContain(requirement)
-  expect(read('ae-backend/SKILL.md')).toContain('生成或修改 SQL 后，交付前按确认的数据库引擎和数据规模审查')
+  const skill = read('ae-backend/SKILL.md')
+  expect(skill).toContain('[数据与规模](references/data-and-scale.md)')
+  expect(skill).toContain('交付受影响的 SQL 或参数化模板')
 })
 
 test('backend retains complete request-scoped Set/Map batch assembly contract from cb0bbab', () => {
   const text = read('ae-backend/references/data-and-scale.md')
   for (const requirement of [
-    '先分页读取根记录', '`Set` 收集当前页的去重关联键', '按绑定参数上限和数据量预算批量查询必要列',
-    '结果放入 `Map`', '按根记录的原顺序', '空页直接返回', '查询次数按实际批次核对',
+    '决定根记录是否入选的条件必须在分页前生效', '`Set` 去重', '按参数和数据量上限分批读取必要列',
+    '`Map` 查找', '用 `List` 保留原顺序', '空页无需补查', '按实际批次核对查询次数',
     '一对多关联使用按键分组的集合', '保留原有的排序与缺失值语义', '租户、权限和软删除条件',
-    '作用域限定在当前请求、页或批次', '包含租户的完整键', 'JOIN、批量查询或投影',
-    '循环内的 DAO 调用和反复扫描集合', '应在根分页前完成筛选',
+    '作用域限定在当前请求、页或批次', '包含租户的完整键', 'JOIN、投影、分组或分批读取',
+    '循环内重复查库和反复扫描',
   ]) expect(text).toContain(requirement)
 })
 

@@ -78,7 +78,7 @@ test('skips, stale or inconsistent reports and blocked requirements cannot pass'
   assert.equal(run().checks[0].reason, 'missing-test-evidence')
 })
 
-test('a repair makes new evidence and the third attempt for the same root cause is rejected', t => {
+test('a repair records every round and only targets unresolved checks', t => {
   const { set, run, write } = fixture(t, 'repair')
   set([{ id: 'check', required: true, kind: 'command', command: process.execPath, args: ['command.mjs'], category: 'source' }])
   write('command.mjs', 'process.exitCode = 1')
@@ -90,10 +90,13 @@ test('a repair makes new evidence and the third attempt for the same root cause 
   assert.equal(second.repairHistory[0].round, 1)
   const third = run(options)
   assert.equal(third.repairHistory[1].round, 2)
-  assert.throws(() => run(options), /Repair limit/)
+  const fourth = run(options)
+  assert.equal(fourth.repairHistory[2].round, 3)
   write('input.txt', 'revision 2')
   write('command.mjs', 'process.exitCode = 0')
   const passed = run({ previousPath: 'out/gate-report.json' })
   assert.equal(passed.status, 'passed')
   assert.notEqual(passed.workspace.fingerprint, first.workspace.fingerprint)
+  // A passed check is no longer unresolved, so a new repair record is refused.
+  assert.throws(() => run(options), /Invalid repair record/)
 })
