@@ -4,12 +4,20 @@ export interface RoleDefinition {
     readonly id: string;
     readonly skill?: string;
     readonly responsibility?: string;
+    /** Optional explicit subagent route; `model` requires `provider`. */
+    readonly provider?: string;
+    readonly model?: string;
+    /** Host reasoning-effort id; requires an explicit `model`. */
+    readonly reasoning?: string;
 }
 /** Overlay entry written under `$DSH_HOME/ai-agent-engine/roles.json`. */
 export interface RoleOverlayEntry {
     readonly id: string;
     readonly skill?: string;
     readonly responsibility?: string;
+    readonly provider?: string;
+    readonly model?: string;
+    readonly reasoning?: string;
 }
 export interface RolesFile {
     readonly version: 1;
@@ -44,6 +52,8 @@ export declare function parseRolesFile(text: string, warn: (message: string, ...
 export declare function formatRoleIds(roles: readonly RoleDefinition[]): string;
 /** Markdown skills table for Lead policy. */
 export declare function formatRoleTable(roles: readonly RoleDefinition[]): string;
+/** Human-readable route for Lead policy; empty means the session route is inherited. */
+export declare function formatRoleSelection(role: Pick<RoleDefinition, 'provider' | 'model' | 'reasoning'>): string;
 /**
  * Substitute `{{ROLE_IDS}}` and `{{ROLE_TABLE}}` in the packaged lead template.
  * Unknown placeholders are left intact. Returns a new string; template is not mutated.

@@ -48,6 +48,7 @@ export declare class BrowserService extends TypertRemoteService {
     private installing;
     private error?;
     private readonly ready;
+    private autoUpdate?;
     constructor(ctx: Context, options?: BrowserServiceOptions);
     protected [Service.init](): Promise<void>;
     private warn;

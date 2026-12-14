@@ -6,10 +6,12 @@
 
 本项目基于 [AI Agent Engine for Codex](https://github.com/YaoGUanquan/codex-ai-agent-engine)
 的工程技能设计，适配 DeepSeek Harness 的原生插件和 Agent Teams。
-八项工程技能参考并改编自该项目的 `0.6.0` 版本，固定参考提交为
-`1ceb95d7323a22a0e9903be8abbaa07b21c85ed7`。包含 SQL 按引擎审查
+八项工程技能参考并改编自该项目的 `0.8.0` 版本与 main `59a2d1c`，固定参考提交为
+`59a2d1c65442ddc50a8ef99113537df0b274a171`。包含 SQL 按引擎审查
 （`8da70dc`）、关联数据去重与批量组装（`cb0bbab`）、前后端默认 Lint、
-交付门槛、浏览器验收、Spring Boot 画像及可编辑需求原型，并保留 DSH 专用协作约定。
+交付门槛、浏览器验收、Spring Boot 画像及可编辑需求原型；v0.8.0 起补充
+Java、Python、Go、Rust、C、C++、C# 与前端 JS/TS、Vue、React、设计、性能专题，
+以及高推理反例和停止条件，并保留 DSH 专用协作约定。
 
 后端数据说明链接到 PlanetScale database-skills 的固定公开版本
 `f6ed002d03084cb39c01d1d58904d47a36f5322a`，仅作资料引用；未复制其代码。
@@ -26,10 +28,11 @@ Codex 版项目将 [jiangqiang1996/ai-agent-engine](https://gitee.com/jiangqiang
 `1f81c047fc48fa190a683e469daa699857e9afe8`，上游版权归 DeepSeek，
 许可证为 MIT，全文见 [上游许可证](compat/harness/LICENSE.upstream)。
 
-从 `0.2.4` 起，浏览器产物还包含官方
-`@deepseek-ai/dsh-experimental-client-ui-agent-team` 的 MIT 许可团队界面工厂，
-构建基线为 `dsh-v0.2.1-rc.5`；在插件自己的可释放模块范围内延迟挂载，
-以隔离初始化失败。上游版权和许可同上。
+浏览器产物包含 MIT 许可的团队界面工厂：内联 `0.2.2-rc.1` 的
+`@deepseek-ai/dsh-experimental-client-ui-agent-team`（与 0.2.x 宿主浏览器模块表一致），
+缺少该包时改用官方 `@deepseek-ai/dsh-client-ui-agent-team`；正常 0.3.0 宿主由自身
+团队界面行提供 UI，插件不重复挂载。构建基线为 `dsh 0.3.0-rc.1`，在插件自己的
+可释放模块范围内延迟挂载，以隔离初始化失败。上游版权和许可同上。
 
 `compat/harness` 保留了 `0.1.x` 使用的历史兼容补丁，其中包含 MIT
 许可的上游代码上下文。当前插件安装包不包含该补丁，

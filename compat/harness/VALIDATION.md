@@ -1,5 +1,17 @@
 # 本地验收记录
 
+## 2026-12-14：0.3.0 永久删除修复、上游 0.8.0 同步与 DSH 0.3.0-rc.1 验证
+
+- 0.3.0 宿主移除了 JSONL 持久化服务的 `name` 标签（服务行改为 `session-persistence-jsonl-service`，抽象基类只剩 `identity`），插件的 `supportsConversationDeletionPersistence()` 因此恒为 false，状态页显示「不可用：存储或搜索引擎不受支持」。源码核对同时确认 `SESSION_FORMAT_VERSION` 仍为 4、搜索索引 `application_id`/`user_version`/表名、`session.lock`、投影缓存键、`workspace.detachSession` 与相关事件均未变。
+- 改为按「配置根目录 + JSONL 专有的 `locate` 能力（0.2.x 也具备）」识别后端；清理优先使用 `stat()` 快照的 `location.path`（越界仍拒绝），旧目录算法仅用于未物化会话和 0.2.x。0.3.0 移除的 `parentAgent` 字段改为结构兼容读取，`meta.parentSession` 链路保留。新增回归覆盖无 `name` 后端启动、快照位置清理、越界拒绝与旧目录回退。
+- 开发依赖对齐 `0.3.0-rc.1` 与 React 19；团队服务/工具按宿主代际选择：0.3.0 用官方 `dsh-agent-team` / `dsh-tool-agent-team`（`maxMembers` 已不被官方服务接受），0.2.x 用实验包并携带 `maxMembers`，失败再尝试另一代。客户端改为压缩构建（gzip 44880 字节，低于 60000 预算）；内联团队界面保持与 0.2.x 浏览器模块表一致的 `0.2.2-rc.1` 实验包，正常 0.3.0 宿主由自身团队界面行提供 UI。
+- 上游技能同步到 v0.8.0 与 main `59a2d1c`：新增 13 个参考文件（后端架构与 7 种语言、前端 5 个专题），重写 8 个 `SKILL.md` 入口并补充高推理反例与停止条件；同步 Lint 退出码、Java 双层循环、前端分组补跑；保留 `teammate.md`、Obscura 浏览器适配、`--artifacts-root` 与统一 `delivery-gate.md`。`node tools/validate.mjs` 通过。
+- 角色新增可选 `provider` / `model` / `reasoning`，设置页与 RPC 校验组合，Lead 策略按列下发并带失败回退。新增回归覆盖合并/清除、非法组合拒绝、设置页保存与策略文本。
+- `npm run check:all`：41 个测试文件的 227 项测试、Host/Client 类型检查、公开资源与 Obscura manifest 校验、构建和体积预算通过；`npm run test:stock` 在官方 rc.5 源码宿主/Chromium 上 10 项全部通过（含真实删除、原生队友、官方 Team 共存与 owner 限制）。`npm pack` 生成 `ai-agent-engine-deepseek-0.3.0.tgz`（161 个文件）。
+- 真实宿主验证：用当前 Desktop 内置 CLI（`0.3.0-rc.1`）从 web 模板创建临时 profile，安装 0.3.0 安装包后启动 `127.0.0.1:3080`。设置 →「插件状态」显示工程协作、工程角色、浏览器验收、永久删除、版本更新五项**宿主与界面均 Available**；「工程角色」页显示每个角色的 Skill / Responsibility / Provider / Model / Reasoning 输入；宿主 stderr 没有插件初始化警告。临时 profile 用后删除。
+
+验证边界：本轮没有为临时 profile 新建一次性对话执行真实删除（避免付费模型调用），删除功能由单元回归与宿主状态页的 `Available` 证明；未重新跑完整真实模型组队流程；临时 profile 使用 npm 安装是因为该 CLI 环境的 `pnpm` 不在 PATH，与插件运行时无关；未替换用户当前 Desktop profile。
+
 ## 2026-12-10：0.2.15 Desktop 设置文件路径与 Obscura 自装路径
 
 - 0.2.14 在 Desktop 设置页显示“设置文件: (不可用)”，原因是 Host 进程没有导出 `DSH_HOME`，浏览器服务只从该环境变量解析配置路径。用户自装的 `D:\obscura\obscura.exe` 与 `D:\obscura\mcp\obscura.exe` 也不在 Host 的 `PATH`，按设计不会被任意磁盘扫描发现。

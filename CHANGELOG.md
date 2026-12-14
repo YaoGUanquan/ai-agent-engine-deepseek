@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 - 2026-12-14
+
+- 适配 DeepSeek Harness `0.3.0-rc.1`：0.3.0 移除了 JSONL 持久化服务的 `name` 标签，永久删除改为按配置根目录与 JSONL 专有的定位能力识别，并优先使用持久化快照报告的实际文件位置清理，旧目录算法仅作回退；部署、日志与状态原因保持原语义。
+- 依赖与兼容窗口升级：peer 放宽为 `>=0.2.1-rc.5 <0.4.0-0`，开发依赖对齐 `0.3.0-rc.1`，客户端按 React 19 编译；`verifiedThrough` 更新为 `0.3.0-rc.1`，`verifiedRuntimes` 增加该版本。
+- 团队模块按代际选择：优先官方 `@deepseek-ai/dsh-agent-team` / `dsh-tool-agent-team`，失败再回退 0.2.x 实验包；宿主已挂载服务时不重复导入。
+- 同步 Codex 上游 v0.8.0 与 main `59a2d1c`：新增后端 8 个语言/架构参考与前端 5 个专题参考，SKILL.md 改为按未决问题选读；补充高推理反例与停止条件；统一交付门禁说明并保留 DSH `--artifacts-root` 外置证据；同步 Lint 退出码（1 违规、2 无法验证）、Java 双层循环放宽与前端按缺失规则分组补跑。
+- 工程角色新增可选 `provider` / `model` / `reasoning`：设置页与 `roles.json` 可配置，`model` 必须配 `provider`、`reasoning` 必须配 `model`；Lead 仅在 `subagent` 工具提供对应参数时下发，路由不可用时回退继承并如实报告。
+- 提示词与技能按当前模型风格收敛：结果与范围优先、只引用实际可用的工具 schema、显式停止条件，并区分只读分析、Lint 与实现。
+
 ## 0.2.15 - 2026-12-10
 
 - Desktop 未向插件进程导出 `DSH_HOME` 时，浏览器设置文件路径不可用，页面显示“设置文件: (不可用)”且无法保存路径。现优先使用宿主 `profileContext.home`，再回退 `DSH_HOME`。

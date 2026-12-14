@@ -22,13 +22,20 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
         'ae-conversations/delete-restart-required': {};
     }
 }
-/** Whether the active session persistence can host conversation-deletion journals. */
-export declare function supportsConversationDeletionPersistence(persistence: {
-    name: string;
-    config?: {
-        root?: string;
+/**
+ * Capability shape of the JSONL backend across supported Host generations.
+ * 0.2.x labels the backend with `name`; 0.3.0 dropped that label and kept the
+ * JSONL-only `locate` method, so either marker plus a configured root is enough.
+ */
+export interface ConversationDeletionPersistence {
+    readonly name?: unknown;
+    readonly config?: {
+        readonly root?: unknown;
     };
-}): boolean;
+    readonly locate?: unknown;
+}
+/** Whether the active session persistence can host conversation-deletion journals. */
+export declare function supportsConversationDeletionPersistence(persistence: ConversationDeletionPersistence): boolean;
 /**
  * Read one deletion journal. Corrupt or invalid files are renamed with a
  * `.corrupt` suffix and skipped so plugin init can continue. Read failures are
@@ -69,6 +76,12 @@ export declare class ConversationDeletion extends TypertRemoteService {
     delete(request: SessionDeletionRequest): Promise<readonly SessionId[]>;
     private performDeletion;
     private save;
+    /**
+     * Resolve one session's storage directory. 0.3.0 reports the exact artifact
+     * through `stat().location`; older hosts and unmaterialized sessions keep
+     * the documented root/project/id layout.
+     */
+    private sessionDirectoryOf;
     private cleanup;
     private validateStorage;
 }
