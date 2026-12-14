@@ -1,5 +1,16 @@
 # 本地验收记录
 
+## 2026-12-14：0.3.1 修复工程协作初始化失败（Include 固定 1.1.0）
+
+- 现象：安装 0.3.0 后，「工程协作」宿主显示“不可用：初始化失败”，工程角色、浏览器验收、永久删除与版本更新均可用。
+- 根因：桌面 profile 的 `cordis.patch.yml`/`pnpm-workspace.yaml` 将 `@deepseek-ai/cordis-plugin-include` 覆盖为 1.1.0；该版本没有 `parseEntryYaml`，而 0.3.0 的工程模块用 1.2.0 的该函数解析宿主标准预设，初始化抛错。其余模块不依赖该函数。
+- 修复：新增 `src/preset-yaml.ts`，用 `yaml` 依赖解析 Include 方言（含 `!!js` → `{ __jsExpr }` 标记），运行时不再依赖宿主 Include 版本；`@deepseek-ai/cordis-plugin-include` 仅保留为开发依赖。模块状态新增 `detail`，初始化失败时在设置 →「插件状态」显示具体错误。
+- 回归：新增 `tests/preset-yaml.test.ts`（普通条目、嵌套组、`!!js`、损坏文档）与 `module-runtime` 的 detail 断言。
+- `npm run check:all`：42 个测试文件的 230 项测试、Host/Client 类型检查、资源校验、构建与体积预算通过；`npm run test:stock` 在 rc.5 官方源码宿主上 10 项全部通过。
+- 实机复现：用内置 `0.3.0-rc.1` CLI 创建临时 web profile，安装 0.3.1 包并显式固定 `@deepseek-ai/cordis-plugin-include@1.1.0`，启动后设置 →「插件状态」五项模块的宿主与界面均为 `Available`，宿主无插件初始化警告。临时 profile 用后删除。
+
+验证边界：本轮未在用户当前桌面会话中再次重启验证，需用户安装 0.3.1 后复核；未重新执行付费模型组队流程。
+
 ## 2026-12-14：0.3.0 永久删除修复、上游 0.8.0 同步与 DSH 0.3.0-rc.1 验证
 
 - 0.3.0 宿主移除了 JSONL 持久化服务的 `name` 标签（服务行改为 `session-persistence-jsonl-service`，抽象基类只剩 `identity`），插件的 `supportsConversationDeletionPersistence()` 因此恒为 false，状态页显示「不可用：存储或搜索引擎不受支持」。源码核对同时确认 `SESSION_FORMAT_VERSION` 仍为 4、搜索索引 `application_id`/`user_version`/表名、`session.lock`、投影缓存键、`workspace.detachSession` 与相关事件均未变。

@@ -3,6 +3,8 @@ export type ModuleId = 'engineering' | 'roles' | 'browser' | 'deletion' | 'updat
 export interface ModuleStatus {
     state: 'waiting' | 'ready' | 'unavailable';
     reason?: 'services' | 'interface' | 'initialization' | 'storage';
+    /** Last initialization error, surfaced by the status page for diagnosis. */
+    detail?: string;
 }
 export type ModuleStatuses = Record<ModuleId, ModuleStatus>;
 export type RequiredMethods = Record<string, readonly string[]>;

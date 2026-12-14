@@ -26,7 +26,7 @@
 
 | 项目 | 当前支持范围 |
 | --- | --- |
-| 插件版本 | `0.3.0` |
+| 插件版本 | `0.3.1` |
 | DeepSeek Harness（允许加载） | `>=0.2.1-rc.5`（只有下限） |
 | Windows 官方源码宿主 + Chromium 隔离验证 | `0.2.1-rc.5`、`0.2.2-rc.1` |
 | 当前 Desktop 运行时 | Windows `0.3.0-rc.1`：五个模块的宿主与界面状态、永久删除与设置页 |
@@ -39,8 +39,8 @@ Harness 升到 `0.2.2`、`1.0` 等更高版本时不再因版本号被判不兼�
 peer 窗口放宽为 `>=0.2.1-rc.5 <0.4.0-0`，同时支持 0.2.x 与 0.3.x 宿主；`@deepseek-ai/dsh-experimental-*` 团队包只作为 0.2.x 的回退依赖，0.3.0 起优先使用官方 `dsh-agent-team` / `dsh-tool-agent-team`。
 基础加载协议、RPC 或模块导出发生破坏性变化时仍需更新插件；设置页的“插件状态”会指出具体哪一层不可用。
 已发布的旧标签（`v0.2.7` 及更早）安装包里写死的仍是旧的兼容范围与旧行为，
-要使用本次 DSH 0.3 适配、上游 0.8.0 技能与角色模型档位，需安装 `ai-agent-engine-deepseek-0.3.0.tgz` 或更新构建，
-不能靠重新安装原有固定标签获得。`github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.0` 仅在该标签正式发布后可用。
+要使用本次 DSH 0.3 适配、上游 0.8.0 技能、角色模型档位及 0.3.1 的工程协作初始化修复，需安装 `ai-agent-engine-deepseek-0.3.1.tgz` 或更新构建，
+不能靠重新安装原有固定标签获得。`github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.1` 仅在该标签正式发布后可用。
 
 ### 自动兼容与降级
 
@@ -66,7 +66,7 @@ Windows Desktop 的内置 pnpm 路径缺失时，0.2.8 起会在所有者点击�
 4. 完全退出并重新打开 Desktop。
 
 ```text
-github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.0
+github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.1
 ```
 
 已经安装旧版时，按下文的[更新步骤](#更新与回退)操作。
@@ -75,7 +75,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.0
 
 ### 下载安装包
 
-也可以打开 [Releases](https://github.com/YaoGUanquan/ai-agent-engine-deepseek/releases/latest)，下载 `ai-agent-engine-deepseek-0.3.0.tgz`，在插件管理器的“包名或地址”中填写该文件的绝对路径，再安装、启用并重启。
+也可以打开 [Releases](https://github.com/YaoGUanquan/ai-agent-engine-deepseek/releases/latest)，下载 `ai-agent-engine-deepseek-0.3.1.tgz`，在插件管理器的“包名或地址”中填写该文件的绝对路径，再安装、启用并重启。
 
 每个 Release 都提供版本说明、兼容范围和 `SHA256SUMS.txt` 校验文件。普通用户选择 `.tgz` 插件包即可；GitHub 自动生成的 “Source code” 是源码归档，供开发者使用。
 
@@ -109,7 +109,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.0
 `dsh.compatibility.verifiedThrough` 记录的版本是实测基线；Harness 更新后即使版本号超出该基线，
 插件仍会加载，设置页标注“未经实测”，不会静默禁用。
 
-安装地址中的 `#v0.3.0` 表示固定版本。重新启动 Desktop 本身不会自动变成未来的新版本；
+安装地址中的 `#v0.3.1` 表示固定版本。重新启动 Desktop 本身不会自动变成未来的新版本；
 自动更新只发生在你点击“立即更新”之后。
 
 检出更新会把未完成的目标和阶段保存在该检出的 Git 元数据目录中。依赖安装、构建或产物替换失败后，设置页保留原因并允许继续剩余步骤；重启后也能读取待完成任务。准备过程不改变原有依赖和产物，替换前再次检查分支、HEAD 和本地改动。旧的依赖及产物目录保留为备份，不自动重置源码或删除用户未跟踪文件。依赖安装使用 `--ignore-scripts`，只显式执行插件构建脚本。
@@ -129,7 +129,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.0
 例如，从 `0.2.15` 升级到当前版本时填写：
 
 ```text
-github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.0
+github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.1
 ```
 
 卸载插件不会替你删除已有对话。更新期间也不需要移除 Harness 的会话目录、记忆或项目文件。
@@ -141,7 +141,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.3.0
 3. 重启后，在 **插件** 页打开 `ai-agent-engine-deepseek`，核对版本、安装来源和启用状态。
 4. 打开原有对话，确认历史仍可查看；已有自定义配置也应重新核对。
 
-插件版本 `0.3.0` 与 Harness 版本 `0.3.0-rc.1` 是两个不同的版本号。更新插件不会替你升级或替换 Desktop。
+插件版本 `0.3.1` 与 Harness 版本 `0.3.0-rc.1` 是两个不同的版本号。更新插件不会替你升级或替换 Desktop。
 
 如果重启后仍显示旧版，请先确认卸载、安装操作发生在当前正在使用的 Desktop 中，再检查是否还有旧的后台实例。只下载 `.tgz` 或只打开 Release 页面不会更新已安装插件。
 
@@ -296,7 +296,7 @@ github:YaoGUanquan/ai-agent-engine-deepseek#v0.2.2
 
 ### 当前版本验证过哪些功能？
 
-当前源码通过 `npm run check:all`：41 个测试文件的 227 项测试、Host/Client 类型检查、公开资源与 Obscura manifest 校验、构建与体积预算（开发依赖已对齐 DSH `0.3.0-rc.1` 与 React 19）。0.3.0 在 DSH `0.3.0-rc.1` 上修正永久删除的 JSONL 后端识别：0.3.0 移除了持久化服务的 `name` 标签，插件改为按配置根目录与 JSONL 定位能力识别，并优先使用快照报告的文件位置清理；同时同步上游 v0.8.0 与 main `59a2d1c` 的八项技能（多语言/前端专题、高推理反例与停止条件），并新增按角色配置模型与推理档位。用内置 `0.3.0-rc.1` CLI 创建临时 profile 实测：设置 →「插件状态」五项模块的宿主与界面均为 `Available`，「工程角色」页显示 Provider / Model / Reasoning 输入，宿主无插件初始化警告。此前官方 rc.5 源码宿主/Chromium 完整隔离回归 10 项通过；`0.2.2-rc.3` 与 `0.2.2-rc.1` 的历史验收记录保留在验收文档中，本轮未重新运行。
+当前源码通过 `npm run check:all`：42 个测试文件的 230 项测试、Host/Client 类型检查、公开资源与 Obscura manifest 校验、构建与体积预算（开发依赖已对齐 DSH `0.3.0-rc.1` 与 React 19）。0.3.0 在 DSH `0.3.0-rc.1` 上修正永久删除的 JSONL 后端识别：0.3.0 移除了持久化服务的 `name` 标签，插件改为按配置根目录与 JSONL 定位能力识别，并优先使用快照报告的文件位置清理；同时同步上游 v0.8.0 与 main `59a2d1c` 的八项技能（多语言/前端专题、高推理反例与停止条件），并新增按角色配置模型与推理档位。0.3.1 修复部分 profile 上「工程协作」宿主初始化失败：桌面 profile 把 `@deepseek-ai/cordis-plugin-include` 固定在 1.1.0，而插件此前调用了 1.2.0 才有的 `parseEntryYaml`；现改为自带的 `!!js` 感知 YAML 解析器，并在模块状态中显示具体初始化错误。用临时 profile 固定 include 1.1.0 复现并验证 0.3.1：设置 →「插件状态」五项模块的宿主与界面均为 `Available`；「工程角色」页显示 Provider / Model / Reasoning 输入，宿主无插件初始化警告。此前官方 rc.5 源码宿主/Chromium 完整隔离回归 10 项通过；`0.2.2-rc.3` 与 `0.2.2-rc.1` 的历史验收记录保留在验收文档中，本轮未重新运行。
 0.2.9 对齐 Lead 协作策略与任务板职称展示，并以 8 项新增测试覆盖策略契约与投影映射；未在真实模型会话中重新启用“启用智能体团队协作”跑完整组队流程，不能把测试当作该层验收。
 0.2.15 在 Desktop 未导出 `DSH_HOME` 时改用宿主 `profileContext.home` 解析浏览器设置文件，修复设置页显示“设置文件: (不可用)”、无法保存 Obscura 路径的问题。0.2.14 修复浏览器验收设置页把 Host RPC 的 `{ ok, value }` 包装层当成状态对象、导致一直显示“正在读取浏览器验收状态…”的问题；新增包装返回与错误返回回归测试。宿主端 `aeBrowser/getStatus` 本身正常，MCP 与 Obscura 资产不变。0.2.13 同步上游最终版 Lint/gate 修复，并用真实 Obscura 0.2.8 完成本地 MCP 浏览器验收；浏览器设置页与 MCP 注册只通过 fake manager 和临时 DSH_HOME 验证，尚未替换当前 profile 的实际插件。
 
@@ -316,7 +316,7 @@ npm run check:all
 npm pack
 ```
 
-构建后可在 Desktop 插件管理器中安装生成的 `ai-agent-engine-deepseek-0.3.0.tgz`。提交源码变更时应同步构建产物 `lib/`，保证 Git 地址安装可直接使用。
+构建后可在 Desktop 插件管理器中安装生成的 `ai-agent-engine-deepseek-0.3.1.tgz`。提交源码变更时应同步构建产物 `lib/`，保证 Git 地址安装可直接使用。
 
 使用未修改的官方 Harness `dsh-v0.2.1-rc.5` 或 `dsh-v0.2.2-rc.1` 源码完成其声明的依赖安装和完整构建后运行集成验收。入口检查 `engines.dsh` 下限，版本门禁放行不等于运行验证；生成目录和截图可通过 `AE_HARNESS_TEST_DIR`、`AE_HARNESS_OUTPUT_ROOT` 外置：
 
