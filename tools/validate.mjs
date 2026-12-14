@@ -35,25 +35,31 @@ assert.ok(readFileSync('CHANGELOG.md', 'utf8').includes(`## ${pkg.version} -`))
 assert.equal(pkg.engines.dsh, '>=0.2.1-rc.5')
 assert.deepEqual(lock.packages[''].engines, pkg.engines)
 assert.deepEqual(lock.packages[''].peerDependencies, pkg.peerDependencies)
-// Host verification metadata is separate from the rc.5 library dependency window.
-const dependencyDshRange = '>=0.2.1-rc.5 <0.2.2-0'
+// Host verification metadata is separate from the supported library window.
+// Peers accept both the 0.2.x and 0.3.x Host generations; the experimental
+// Team fallbacks only exist on the 0.2.x line.
+const hostDshRange = '>=0.2.1-rc.5 <0.4.0-0'
+const fallbackDshRange = '>=0.2.1-rc.5 <0.3.0-0'
+const developmentDshVersion = '0.3.0-rc.1'
+// The inlined team-UI fallback is built against the 0.2.x client module table.
+const clientFallbackPins = { '@deepseek-ai/dsh-experimental-client-ui-agent-team': '0.2.2-rc.1' }
 for (const [name, range] of Object.entries(pkg.peerDependencies)) {
-  if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, dependencyDshRange)
+  if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, hostDshRange)
 }
-const verifiedRuntimes = ['0.2.1-rc.5', '0.2.2-rc.1']
+const verifiedRuntimes = ['0.2.1-rc.5', '0.2.2-rc.1', '0.3.0-rc.1']
 assert.deepEqual(pkg.dsh.compatibility.verifiedRuntimes, verifiedRuntimes)
 assert.equal(pkg.dsh.compatibility.verifiedThrough, verifiedRuntimes.at(-1))
 for (const runtime of verifiedRuntimes) assert.ok(semver.satisfies(runtime, pkg.engines.dsh, { includePrerelease: true }))
 assert.deepEqual(lock.packages[''].dependencies, pkg.dependencies)
 for (const [name, range] of Object.entries(pkg.dependencies)) {
   if (name.startsWith('@deepseek-ai/dsh-')) {
-    assert.equal(range, dependencyDshRange)
+    assert.equal(range, clientFallbackPins[name] ?? fallbackDshRange)
     assert.ok(semver.satisfies(lock.packages[`node_modules/${name}`].version, range))
   }
 }
 for (const [name, version] of Object.entries(pkg.devDependencies)) {
   if (!name.startsWith('@deepseek-ai/dsh-')) continue
-  assert.equal(version, '0.2.1-rc.5')
+  assert.equal(version, developmentDshVersion)
   assert.equal(lock.packages[`node_modules/${name}`].version, version)
 }
 assert.ok(!pkg.files.some(path => path.startsWith('.harness')))
