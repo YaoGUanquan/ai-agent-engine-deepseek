@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import type { AgentHandle, CreateAgentOptions } from '@deepseek-ai/dsh-agent'
-import { Session, SessionId, SessionLogOffset, type SessionHeader } from '@deepseek-ai/dsh-session'
+import { SessionId, type Session, type SessionHeader } from '@deepseek-ai/dsh-session'
 import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import { describe, expect, it, vi } from 'vitest'
 import { ConversationDeletion } from '../src/conversation-deletion.ts'
@@ -16,6 +16,28 @@ function deferred() {
 
 function header(id: string, meta: Partial<SessionHeader> = {}): SessionHeader {
   return { version: 4, id: SessionId(id), createdAt: 1, isSeeded: false, ...meta }
+}
+
+/** Minimal live-session face the deletion adapter reads (id and header). */
+function syntheticSession(value: SessionHeader): Session {
+  return { id: value.id, header: value } as unknown as Session
+}
+
+/** 0.3.0 aggregates listener failures, so unwrap the deletion refusal it carries. */
+function isDeletionRejection(error: unknown): boolean {
+  if (remoteErrorOf(error)?.code === 'ae-conversations/delete-rejected') return true
+  return error instanceof AggregateError && error.errors.some(isDeletionRejection)
+}
+
+function expectDeletionRejection(run: () => void): void {
+  let thrown: unknown
+  try {
+    run()
+  } catch (error) {
+    thrown = error
+  }
+  expect(thrown).toBeDefined()
+  expect(isDeletionRejection(thrown)).toBe(true)
 }
 
 /** Synthetic factory/persistence boundaries; all artifacts live under one disposable temp root. */
@@ -37,6 +59,7 @@ async function createFixture(root: string) {
   const hooks: {
     persist?: (header: SessionHeader) => Promise<void>
     dispose?: (id: SessionId) => Promise<void>
+    location?: (id: SessionId) => string | undefined
   } = {}
   const artifact = (id: SessionId) => join(root, '_no-cwd', id, 'events.jsonl')
   const rawPut = vi.fn(async (_id: SessionId, _value: unknown) => {})
@@ -50,11 +73,16 @@ async function createFixture(root: string) {
       persisted.set(value.id, value)
     }),
     open: vi.fn(async () => ({ close: vi.fn(async () => {}) })),
-    stat: vi.fn(async (id: SessionId) => persisted.has(id) ? { header: persisted.get(id)! } : undefined),
+    stat: vi.fn(async (id: SessionId) => {
+      const stored = persisted.get(id)
+      if (!stored) return undefined
+      const path = hooks.location?.(id)
+      return path === undefined ? { header: stored } : { header: stored, location: { kind: 'jsonl', path } }
+    }),
     list: vi.fn(async () => [...persisted.values()].map(value => ({ header: value }))),
   }
   const makeHandle = (value: SessionHeader): AgentHandle => {
-    const session = Session.create(value.id, [], value, value.isSeeded ? SessionLogOffset(0) : undefined)
+    const session = syntheticSession(value)
     const agent = { id: value.id, session, status: 'idle', cancel: vi.fn() } as unknown as AgentHandle['agent']
     const handle: AgentHandle = {
       agent,
@@ -162,7 +190,7 @@ describe('conversation deletion lifecycle', () => {
         const owned = header('late-child', { parentSession: root.agent.id, origin: 'subagent' })
         await expect(ctx.agents.create({ sessionId: owned.id, meta: owned })).rejects.toThrow('deleted')
         await expect(ctx.sessionPersistence.create(owned)).rejects.toThrow('deleted')
-        expect(() => ctx.emit('session/created', Session.create(owned.id, [], owned))).toThrow('deleted')
+        expectDeletionRejection(() => ctx.emit('session/created', syntheticSession(owned)))
       } finally { release.resolve(); await deletion }
       for (const id of preview.sessionIds) await expect(readFile(artifact(id))).rejects.toMatchObject({ code: 'ENOENT' })
       for (const id of [fork.agent.id, forkChild.agent.id, SessionId('late-fork')]) {
@@ -179,7 +207,7 @@ describe('conversation deletion lifecycle', () => {
       const owned = header('deleted-parent-child', { parentSession: root.agent.id, origin: 'subagent' })
       await expect(ctx.agents.create({ sessionId: owned.id, meta: owned })).rejects.toThrow('deleted')
       await expect(ctx.sessionPersistence.create(owned)).rejects.toThrow('deleted')
-      expect(() => ctx.emit('session/created', Session.create(owned.id, [], owned))).toThrow('deleted')
+      expectDeletionRejection(() => ctx.emit('session/created', syntheticSession(owned)))
       await expect(ctx.agents.resume({ resumeSessionId: root.agent.id })).rejects.toThrow('deleted')
       await expect(ctx.sessionPersistence.open(root.agent.id, 'write')).rejects.toThrow('deleted')
       expect(raw.open).not.toHaveBeenCalledWith(fork.agent.id, 'write')
@@ -329,17 +357,60 @@ describe('conversation deletion lifecycle', () => {
       await service.delete({ ...preview, stopRunning: true })
       const owned = header('unlisted-child', { parentSession: root.agent.id, origin: 'subagent' })
       persisted.set(owned.id, owned)
-      await expect(ctx.agents.resume({ resumeSessionId: owned.id })).rejects.toThrow('deleted')
+      await expect(ctx.agents.resume({ resumeSessionId: owned.id })).rejects.toSatisfy(isDeletionRejection)
       expect(ctx.agents.get(owned.id)).toBeUndefined()
       // Exercise the post-factory check as well: an already announced handle
       // can finish asynchronous setup after its parent enters deletion.
       const rawHandle = {
-        agent: { id: owned.id, session: Session.create(owned.id, [], owned) },
+        agent: { id: owned.id, session: syntheticSession(owned) },
         dispose: vi.fn(async () => {}),
       } as unknown as AgentHandle
       raw.resume.mockResolvedValueOnce(rawHandle)
       await expect(ctx.agents.resume({ resumeSessionId: owned.id })).rejects.toThrow('deleted')
       expect(rawHandle.dispose).toHaveBeenCalledOnce()
+    })
+  })
+
+  it('deletes the directory reported by a 0.3.0 snapshot location', async () => {
+    await withFixture(async fixture => {
+      const { ctx, service, hooks, root } = fixture
+      const created = await ctx.agents.create({ sessionId: SessionId('located') })
+      const customDir = join(root, 'custom', 'located')
+      await mkdir(customDir, { recursive: true })
+      await writeFile(join(customDir, 'events.jsonl'), 'located history')
+      hooks.location = id => id === created.agent.id ? join(customDir, 'events.jsonl') : undefined
+
+      const preview = await service.deletePreview({ sessionId: created.agent.id })
+      await service.delete({ ...preview, stopRunning: true })
+
+      await expect(readFile(join(customDir, 'events.jsonl'))).rejects.toMatchObject({ code: 'ENOENT' })
+      // The computed legacy path is not touched when the backend reports a location.
+      await expect(readFile(fixture.artifact(created.agent.id), 'utf8')).resolves.toContain('Synthetic history')
+    })
+  })
+
+  it('refuses a snapshot location outside the configured root without touching files', async () => {
+    await withFixture(async fixture => {
+      const { ctx, service, hooks } = fixture
+      const outside = await mkdtemp(join(tmpdir(), 'ae-deletion-outside-'))
+      try {
+        const created = await ctx.agents.create({ sessionId: SessionId('escaped') })
+        await writeFile(join(outside, 'events.jsonl'), 'outside history')
+        hooks.location = id => id === created.agent.id ? join(outside, 'events.jsonl') : undefined
+
+        const preview = await service.deletePreview({ sessionId: created.agent.id })
+        await expect(service.delete({ ...preview, stopRunning: true })).rejects.toSatisfy((error: unknown) => {
+          return remoteErrorOf(error)?.code === 'ae-conversations/delete-rejected'
+        })
+        await expect(readFile(join(outside, 'events.jsonl'), 'utf8')).resolves.toBe('outside history')
+        await expect(readFile(fixture.artifact(created.agent.id), 'utf8')).resolves.toContain('Synthetic history')
+        const journals = await fixture.journals()
+        expect(journals).toHaveLength(1)
+        const journal = JSON.parse(await readFile(join(fixture.root, '.ai-agent-engine', 'deletions', journals[0]!), 'utf8'))
+        expect(journal.complete).toBe(false)
+      } finally {
+        await rm(outside, { recursive: true, force: true })
+      }
     })
   })
 })

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { Service, type Context } from '@deepseek-ai/cordis'
 import type { AgentHandle, CreateAgentOptions, ResumeAgentOptions } from '@deepseek-ai/dsh-agent'
 import type { SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
@@ -70,11 +70,42 @@ function fingerprint(headers: readonly SessionHeader[]): string {
 }
 
 
+/**
+ * Capability shape of the JSONL backend across supported Host generations.
+ * 0.2.x labels the backend with `name`; 0.3.0 dropped that label and kept the
+ * JSONL-only `locate` method, so either marker plus a configured root is enough.
+ */
+export interface ConversationDeletionPersistence {
+  readonly name?: unknown
+  readonly config?: { readonly root?: unknown }
+  readonly locate?: unknown
+}
+
 /** Whether the active session persistence can host conversation-deletion journals. */
 export function supportsConversationDeletionPersistence(
-  persistence: { name: string; config?: { root?: string } },
+  persistence: ConversationDeletionPersistence,
 ): boolean {
-  return persistence.name === 'session-persistence-jsonl' && typeof persistence.config?.root === 'string'
+  const root = persistence.config?.root
+  if (typeof root !== 'string' || root.length === 0) return false
+  return persistence.name === 'session-persistence-jsonl' || typeof persistence.locate === 'function'
+}
+
+/**
+ * Resolve the live parent agent id from a create/resume request. 0.2.x carried
+ * `parentAgent`; 0.3.0 expresses lineage through session metadata instead.
+ */
+function liveParentId(options: unknown): SessionId | undefined {
+  if (options === null || typeof options !== 'object') return undefined
+  const parent = (options as { readonly parentAgent?: unknown }).parentAgent
+  if (parent === null || typeof parent !== 'object') return undefined
+  const id = (parent as { readonly id?: unknown }).id
+  return typeof id === 'string' ? id as SessionId : undefined
+}
+
+/** Snapshot location added by 0.3.0 for backends that materialize a per-session artifact. */
+interface SnapshotLocation {
+  readonly kind: string
+  readonly path: string
 }
 
 function isValidDeletionRecord(record: DeletionRecord, filename: string): boolean {
@@ -147,11 +178,11 @@ export class ConversationDeletion extends TypertRemoteService {
 
   private async initialize(): Promise<void> {
     const ctx = this.ctx
-    const persistence = ctx.sessionPersistence as SessionPersistence & { name: string; config?: { root?: string } }
+    const persistence = ctx.sessionPersistence as SessionPersistence & ConversationDeletionPersistence
     if (!supportsConversationDeletionPersistence(persistence)) {
       this.unsupported = true
       this.config.onUnsupported?.()
-      ctx.logger.warn('Conversation deletion disabled: storage backend is not session-persistence-jsonl with a configured root')
+      ctx.logger.warn('Conversation deletion disabled: storage backend is not a supported JSONL backend with a configured root')
       return
     }
     requireMethods(ctx, {
@@ -169,7 +200,7 @@ export class ConversationDeletion extends TypertRemoteService {
       throw new Error('Unsupported session storage format')
     }
     await this.validateStorage()
-    this.root = resolve(persistence.config!.root!)
+    this.root = resolve(String(persistence.config!.root))
     this.directory = join(this.root, '.ai-agent-engine', 'deletions')
     await mkdir(this.directory, { recursive: true, mode: 0o700 })
     const remember = (operation: Promise<AgentHandle>, id: SessionId, parent?: SessionId): Promise<AgentHandle> => {
@@ -196,13 +227,14 @@ export class ConversationDeletion extends TypertRemoteService {
       for (const dispose of restore.reverse()) dispose()
     }, 'ai-agent-engine.deletionDrain()')
     restore.push(wrapMethod(ctx.agents, 'create', original => async function (this: typeof ctx.agents, options: CreateAgentOptions) {
-      const parent = ownedParent(options.meta) ?? options.parentAgent?.id
+      const parent = ownedParent(options.meta) ?? liveParentId(options)
       owner.assertWritable(options.sessionId, parent)
       return remember(original.call(this, options), options.sessionId, parent)
     }))
     restore.push(wrapMethod(ctx.agents, 'resume', original => async function (this: typeof ctx.agents, options: ResumeAgentOptions) {
-      owner.assertWritable(options.resumeSessionId, options.parentAgent?.id)
-      return remember(original.call(this, options), options.resumeSessionId, options.parentAgent?.id)
+      const parent = liveParentId(options)
+      owner.assertWritable(options.resumeSessionId, parent)
+      return remember(original.call(this, options), options.resumeSessionId, parent)
     }))
     restore.push(wrapMethod(persistence, 'create', original => async function (this: SessionPersistence, header, options) {
       owner.assertWritable(header.id, ownedParent(header))
@@ -379,11 +411,34 @@ export class ConversationDeletion extends TypertRemoteService {
     await rename(temporary, target)
   }
 
+  /**
+   * Resolve one session's storage directory. 0.3.0 reports the exact artifact
+   * through `stat().location`; older hosts and unmaterialized sessions keep
+   * the documented root/project/id layout.
+   */
+  private async sessionDirectoryOf(header: SessionHeader): Promise<string> {
+    let location: SnapshotLocation | undefined
+    try {
+      const snapshot = await this.rawStat(header.id) as { readonly location?: SnapshotLocation } | undefined
+      location = snapshot?.location
+    } catch {
+      // A session that already vanished still falls back to its documented path.
+      location = undefined
+    }
+    if (location !== undefined) {
+      if (location.kind !== 'jsonl') {
+        reject('This storage backend is not supported by conversation deletion', 'ae-conversations/delete-unsupported')
+      }
+      return dirname(location.path)
+    }
+    return sessionDirectory(this.root, header)
+  }
+
   private async cleanup(record: DeletionRecord): Promise<void> {
     await this.validateStorage()
     const root = await realpath(this.root)
     for (const header of record.headers) {
-      const directory = sessionDirectory(this.root, header)
+      const directory = await this.sessionDirectoryOf(header)
       let actual: string
       try { actual = await realpath(directory) } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue

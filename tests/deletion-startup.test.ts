@@ -80,12 +80,54 @@ describe('conversation deletion startup isolation', () => {
       await rm(root, { recursive: true, force: true })
     }
   })
-  it('recognizes only jsonl persistence with a configured root', () => {
+  it('recognizes only jsonl persistence with a configured root across Host generations', () => {
     expect(supportsConversationDeletionPersistence({
       name: 'session-persistence-jsonl', config: { root: '/tmp/sessions' },
     })).toBe(true)
+    // 0.3.0 dropped the backend label and kept the JSONL-only `locate` method.
+    expect(supportsConversationDeletionPersistence({
+      config: { root: '/tmp/sessions' }, locate: () => ({ kind: 'jsonl', path: '/tmp/sessions/root/events.jsonl' }),
+    })).toBe(true)
+    expect(supportsConversationDeletionPersistence({ config: { root: '/tmp/sessions' } })).toBe(false)
     expect(supportsConversationDeletionPersistence({ name: 'session-persistence-sqlite', config: { root: '/tmp' } })).toBe(false)
     expect(supportsConversationDeletionPersistence({ name: 'session-persistence-jsonl', config: {} })).toBe(false)
+    expect(supportsConversationDeletionPersistence({ name: 'session-persistence-jsonl', config: { root: '' } })).toBe(false)
+  })
+
+  it('starts on a 0.3.0 JSONL backend that no longer exposes a name', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ae-deletion-030-'))
+    const ctx = new Context()
+    const create = vi.fn()
+    try {
+      Object.assign(ctx, {
+        typert: { register: vi.fn() },
+        sessionPersistence: {
+          config: { root },
+          locate: () => ({ kind: 'jsonl', path: join(root, 'root', 'events.jsonl') }),
+          create: vi.fn(),
+          open: vi.fn(),
+          stat: vi.fn(),
+          list: vi.fn(async () => []),
+        },
+        agents: { create, resume: vi.fn(), get: vi.fn() },
+        sessions: { list: vi.fn(() => []), get: vi.fn() },
+        sessionQuery: { searchSessions: vi.fn() },
+        storageDomain: { get: vi.fn(() => undefined) },
+        workspaceRegistry: { list: vi.fn(() => []), unarchiveSession: vi.fn(), unpinSession: vi.fn() },
+        remoteAccess: { allows: vi.fn() },
+        logger: Object.assign(vi.fn(), { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() }),
+      })
+      const onUnsupported = vi.fn()
+      const service = new ConversationDeletion(ctx as never, { enabled: () => true, onUnsupported })
+      await expect((service as unknown as { ready: Promise<void> }).ready).resolves.toBeUndefined()
+      expect(onUnsupported).not.toHaveBeenCalled()
+      // Wrappers are installed only after capability validation.
+      expect(ctx.agents.create).not.toBe(create)
+      expect(await readdir(join(root, '.ai-agent-engine', 'deletions'))).toEqual([])
+    } finally {
+      await ctx.fiber.dispose()
+      await rm(root, { recursive: true, force: true })
+    }
   })
 
   it('quarantines a corrupt journal and still loads a valid sibling', async () => {
