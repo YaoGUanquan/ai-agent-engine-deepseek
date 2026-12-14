@@ -18,7 +18,8 @@ describe('independent feature lifecycles', () => {
       })
       await vi.waitFor(() => {
         expect(statuses.roles.state).toBe('ready')
-        expect(statuses.deletion).toEqual({ state: 'unavailable', reason: 'interface' })
+        expect(statuses.deletion).toMatchObject({ state: 'unavailable', reason: 'interface' })
+        expect(statuses.deletion.detail).toContain('missingHostService')
       })
       expect(statuses.engineering).toEqual({ state: 'waiting', reason: 'services' })
       expect(waiting).not.toHaveBeenCalled()
@@ -38,7 +39,8 @@ describe('independent feature lifecycles', () => {
       })
       mountModule(ctx, 'roles', [], {}, statuses, async () => {})
       await vi.waitFor(() => {
-        expect(statuses.engineering).toEqual({ state: 'unavailable', reason: 'initialization' })
+        expect(statuses.engineering).toMatchObject({ state: 'unavailable', reason: 'initialization' })
+        expect(statuses.engineering.detail).toContain('Official module export changed')
         expect(statuses.roles.state).toBe('ready')
       })
       expect(installed).toBe(false)

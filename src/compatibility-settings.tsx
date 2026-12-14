@@ -45,7 +45,14 @@ export function CompatibilitySettingsPage({ remote, clientStatuses, t }: PropsLo
         <th key={label} scope="col" style={cell}>{t(`compatibility.${label}`)}</th>)}</tr></thead>
       <tbody>{(['engineering', 'roles', 'browser', 'deletion', 'update'] as ModuleId[]).map(id =>
         <tr key={id}><th scope="row" style={cell}>{t(`compatibility.${id}`)}</th>
-          <td style={cell}>{text(host?.[id])}</td><td style={cell}>{text(client[id])}</td></tr>)}</tbody>
+          <td style={cell}>
+            {text(host?.[id])}
+            {host?.[id]?.detail !== undefined && <div
+              data-ae-compatibility-detail
+              style={{ marginTop: 4, fontSize: 11, opacity: 0.75, whiteSpace: 'pre-wrap' }}
+            >{host[id].detail}</div>}
+          </td>
+          <td style={cell}>{text(client[id])}</td></tr>)}</tbody>
     </table>
   </div>
 }

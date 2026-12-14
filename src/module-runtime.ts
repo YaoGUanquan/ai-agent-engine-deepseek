@@ -4,6 +4,8 @@ export type ModuleId = 'engineering' | 'roles' | 'browser' | 'deletion' | 'updat
 export interface ModuleStatus {
   state: 'waiting' | 'ready' | 'unavailable'
   reason?: 'services' | 'interface' | 'initialization' | 'storage'
+  /** Last initialization error, surfaced by the status page for diagnosis. */
+  detail?: string
 }
 export type ModuleStatuses = Record<ModuleId, ModuleStatus>
 export type RequiredMethods = Record<string, readonly string[]>
@@ -50,10 +52,12 @@ export function mountModule(
       if (result.completed) statuses[id] = { state: 'ready' }
     } catch (error) {
       await scope.dispose()
-      statuses[id] = statuses[id].reason === 'storage' ? statuses[id] : {
+      const status: ModuleStatus = statuses[id].reason === 'storage' ? statuses[id] : {
         state: 'unavailable',
         reason: error instanceof UnsupportedInterface ? 'interface' : 'initialization',
       }
+      status.detail = (error instanceof Error ? error.message : String(error)).slice(0, 600)
+      statuses[id] = status
       ready.logger.warn('AI Agent Engine %s unavailable (%s): %s', id, statuses[id].reason,
         error instanceof Error ? error.message : 'Unknown initialization error')
     }

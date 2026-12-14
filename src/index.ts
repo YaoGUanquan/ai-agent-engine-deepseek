@@ -8,6 +8,7 @@ import { pluginRpc } from './rpc.ts'
 import { CompatibilityService } from './compatibility-service.ts'
 import { initialModuleStatuses, mountModule } from './module-runtime.ts'
 import { generationOrder, mountFirstPlugin } from './host-plugins.ts'
+import { parsePresetRows } from './preset-yaml.ts'
 
 export const name = 'ai-agent-engine'
 export const inject = ['typert']
@@ -86,11 +87,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
 async function installEngineering(ctx: Context, config: Config, statuses: import('./module-runtime.ts').ModuleStatuses): Promise<false> {
   const [
     engineering,
-    { installSkills }, { entryListProblem }, { parseEntryYaml },
+    { installSkills }, { entryListProblem },
   ] = await Promise.all([
     import('./engineering.ts'), import('./skills.ts'),
     import('@deepseek-ai/dsh-agent-preset-registry'),
-    import('@deepseek-ai/cordis-plugin-include'),
   ])
   installSkills(ctx)
   // A configured official service may still be starting. Its separately
@@ -107,7 +107,7 @@ async function installEngineering(ctx: Context, config: Config, statuses: import
     })))
   }
   const standard = await ctx.agentPresets.readDocument('standard')
-  const plugins: unknown = parseEntryYaml(standard.content)
+  const plugins: unknown = parsePresetRows(standard.content)
   const problem = entryListProblem(plugins)
   if (problem) throw new Error(`The Standard preset cannot be used as the engineering base: ${problem}`)
   const globalTeamTools = [...ctx.loader.entries()].some(entry =>
