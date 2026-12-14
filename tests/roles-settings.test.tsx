@@ -31,6 +31,8 @@ function view(roles: RolesRemote) {
 const saveButton = () => screen.getByRole('button', { name: en['roles.save'] }) as HTMLButtonElement
 const frontendResponsibility = () => within(document.querySelector('[data-ae-role-row="frontend"]') as HTMLElement)
   .getByLabelText(en['roles.responsibility']) as HTMLInputElement
+const rowInput = (id: string, label: LocaleKey) => within(document.querySelector(`[data-ae-role-row="${id}"]`) as HTMLElement)
+  .getByLabelText(en[label]) as HTMLInputElement
 
 describe('role settings operation state', () => {
   it('cannot save or restore after an initial load failure, and can reload safely', async () => {
@@ -101,5 +103,30 @@ describe('role settings operation state', () => {
       roles: [{ id: 'frontend', responsibility: 'Stale connection' }],
     }))
     expect(frontendResponsibility().value).toBe('Current connection')
+  })
+
+  it('edits an optional model route and saves it with the overlay', async () => {
+    const roles = remote()
+    render(view(roles))
+    await waitFor(() => expect(saveButton().disabled).toBe(false))
+    fireEvent.change(rowInput('backend', 'roles.provider'), { target: { value: 'deepseek' } })
+    fireEvent.change(rowInput('backend', 'roles.model'), { target: { value: 'deepseek-v4' } })
+    fireEvent.change(rowInput('backend', 'roles.reasoning'), { target: { value: 'high' } })
+    fireEvent.click(saveButton())
+    await screen.findByText(en['roles.saved'])
+    expect(roles.putOverlay).toHaveBeenCalledWith({
+      version: 1,
+      roles: [{ id: 'backend', provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high' }],
+    })
+  })
+
+  it('rejects an incomplete route before writing the overlay', async () => {
+    const roles = remote()
+    render(view(roles))
+    await waitFor(() => expect(saveButton().disabled).toBe(false))
+    fireEvent.change(rowInput('backend', 'roles.model'), { target: { value: 'deepseek-v4' } })
+    fireEvent.click(saveButton())
+    await screen.findByText(en['roles.invalidSelection'])
+    expect(roles.putOverlay).not.toHaveBeenCalled()
   })
 })

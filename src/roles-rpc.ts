@@ -3,10 +3,16 @@ import { array as z_array, boolean as z_boolean, literal as z_literal, strictObj
 
 const namespace = 'aeRoles'
 const roleId = z_string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/).refine(id => id !== 'lead')
+const routeToken = z_string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
+const reasoningToken = z_string().min(1).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
+const optionalRoute = z_union([z_literal(''), routeToken]).optional()
 const overlayEntry = z_strictObject({
   id: roleId,
   skill: z_string().min(1).optional(),
   responsibility: z_string().optional(),
+  provider: optionalRoute,
+  model: optionalRoute,
+  reasoning: z_union([z_literal(''), reasoningToken]).optional(),
 })
 const putRequest = z_strictObject({
   version: z_literal(1),
@@ -16,6 +22,9 @@ const roleDefinition = z_strictObject({
   id: z_string().min(1),
   skill: z_string().min(1).optional(),
   responsibility: z_string().optional(),
+  provider: routeToken.optional(),
+  model: routeToken.optional(),
+  reasoning: reasoningToken.optional(),
 })
 const catalogResult = z_strictObject({
   roles: z_array(roleDefinition),

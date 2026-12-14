@@ -84,6 +84,45 @@ describe('role overlay write path', () => {
     expect(() => validateRolesFile({ version: 1, roles: [{ id: 'Bad_Id' }] })).toThrow(RoleOverlayValidationError)
   })
 
+  it('validates optional model routes and records a cleared inherited route', () => {
+    expect(() => validateRolesFile({ version: 1, roles: [{ id: 'backend', model: 'deepseek-v4' }] }))
+      .toThrow(RoleOverlayValidationError)
+    expect(() => validateRolesFile({ version: 1, roles: [{ id: 'backend', reasoning: 'high' }] }))
+      .toThrow(RoleOverlayValidationError)
+    expect(() => validateRolesFile({ version: 1, roles: [{ id: 'backend', provider: 'deepseek', model: 'bad model!' }] }))
+      .toThrow(RoleOverlayValidationError)
+    expect(validateRolesFile({
+      version: 1,
+      roles: [{ id: 'backend', provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high' }],
+    }).roles).toEqual([{ id: 'backend', provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high' }])
+
+    const seed = BUILTIN_ROLES.map(role => role.id === 'backend'
+      ? { ...role, provider: 'deepseek', model: 'deepseek-v4' }
+      : { ...role })
+    const edited = mergeRoleCatalog(seed, [{ id: 'backend', provider: '', model: '' }])
+    expect(diffRolesAgainstBuiltin(edited, seed)).toEqual([{ id: 'backend', provider: '', model: '' }])
+  })
+
+  it('writes a configured route and merges it back into the catalog', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'ae-roles-route-'))
+    const path = join(directory, 'roles.json')
+    try {
+      const written = await writeRolesFile(path, {
+        version: 1,
+        roles: [{ id: 'backend', provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high' }],
+      })
+      expect(written.roles).toEqual([{
+        id: 'backend', provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high',
+      }])
+      const merged = await resolveRoleCatalog({ enabled: true, path })
+      expect(merged.roles.find(role => role.id === 'backend')).toMatchObject({
+        provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high',
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
   it.each([
     ['corrupt JSON', '{broken'],
     ['unsupported version', '{"version":2,"roles":[]}'],

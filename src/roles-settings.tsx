@@ -19,6 +19,9 @@ interface DraftRole {
   id: string
   skill: string
   responsibility: string
+  provider: string
+  model: string
+  reasoning: string
   custom: boolean
 }
 
@@ -28,6 +31,9 @@ function toDraft(roles: readonly RoleDefinition[]): DraftRole[] {
     id: role.id,
     skill: role.skill ?? '',
     responsibility: role.responsibility ?? '',
+    provider: role.provider ?? '',
+    model: role.model ?? '',
+    reasoning: role.reasoning ?? '',
     custom: !builtinIds.has(role.id),
   }))
 }
@@ -37,7 +43,16 @@ function draftToDefinitions(draft: readonly DraftRole[]): RoleDefinition[] {
     id: role.id.trim(),
     skill: role.skill.trim() || undefined,
     responsibility: role.responsibility,
+    provider: role.provider.trim() || undefined,
+    model: role.model.trim() || undefined,
+    reasoning: role.reasoning.trim() || undefined,
   }))
+}
+
+/** The Host rejects incomplete routes; fail here with a localized message first. */
+function invalidSelection(role: RoleDefinition): boolean {
+  if (role.model !== undefined && role.provider === undefined) return true
+  return role.reasoning !== undefined && role.model === undefined
 }
 
 async function unwrap<T>(call: Promise<unknown>): Promise<T> {
@@ -114,7 +129,9 @@ export function RolesSettingsPage({ roles, t }: RolesSettingsProps) {
       setMessage(t('roles.invalidId'))
       return
     }
-    setDraft(current => [...current, { id, skill: '', responsibility: '', custom: true }])
+    setDraft(current => [...current, {
+      id, skill: '', responsibility: '', provider: '', model: '', reasoning: '', custom: true,
+    }])
     setNewId('')
     setMessage('')
   }
@@ -129,6 +146,7 @@ export function RolesSettingsPage({ roles, t }: RolesSettingsProps) {
       const definitions = draftToDefinitions(draft)
       for (const role of definitions) {
         if (!isValidRoleId(role.id)) throw new Error(t('roles.invalidId'))
+        if (invalidSelection(role)) throw new Error(t('roles.invalidSelection'))
       }
       const overlay = diffRolesAgainstBuiltin(definitions)
       const result = await unwrap<RolesPutResult>(roles.putOverlay({ version: 1, roles: overlay }))
@@ -195,8 +213,23 @@ export function RolesSettingsPage({ roles, t }: RolesSettingsProps) {
             <span>{t('roles.responsibility')}</span>
             <Input disabled={!editable} value={row.responsibility} onChange={event => updateRow(index, { responsibility: event.target.value })} />
           </label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+            <label style={{ display: 'grid', gap: 4 }}>
+              <span>{t('roles.provider')}</span>
+              <Input disabled={!editable} value={row.provider} onChange={event => updateRow(index, { provider: event.target.value })} />
+            </label>
+            <label style={{ display: 'grid', gap: 4 }}>
+              <span>{t('roles.model')}</span>
+              <Input disabled={!editable} value={row.model} onChange={event => updateRow(index, { model: event.target.value })} />
+            </label>
+            <label style={{ display: 'grid', gap: 4 }}>
+              <span>{t('roles.reasoning')}</span>
+              <Input disabled={!editable} value={row.reasoning} onChange={event => updateRow(index, { reasoning: event.target.value })} />
+            </label>
+          </div>
         </div>
       ))}
+      <p style={{ opacity: 0.8, fontSize: 12 }}>{t('roles.selectionHint')}</p>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <Input disabled={!editable} value={newId} placeholder={t('roles.newIdPlaceholder')} onChange={event => setNewId(event.target.value)} />
         <Button variant="outline" disabled={!editable} onClick={addCustom}>{t('roles.add')}</Button>

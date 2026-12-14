@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BUILTIN_ROLES, renderLeadPolicy } from '../src/role-catalog.ts'
+import { BUILTIN_ROLES, formatRoleSelection, renderLeadPolicy } from '../src/role-catalog.ts'
 
 const template = readFileSync(new URL('../prompts/lead.md', import.meta.url), 'utf8')
 const policy = renderLeadPolicy(template, BUILTIN_ROLES)
@@ -9,8 +9,9 @@ describe('lead policy follows the host team collaboration model', () => {
   it('places every configured role in the rendered table', () => {
     expect(policy).not.toContain('{{')
     for (const role of BUILTIN_ROLES) {
-      expect(policy).toContain(`| ${role.id} | ${role.skill} | ${role.responsibility} |`)
+      expect(policy).toContain(`| ${role.id} | ${role.skill} | ${formatRoleSelection(role)} | ${role.responsibility} |`)
     }
+    expect(policy).toContain('| Role | Skill | Model / Reasoning | Responsibility |')
   })
 
   it('describes the per-session team switch and both collaboration paths', () => {
@@ -39,8 +40,16 @@ describe('lead policy follows the host team collaboration model', () => {
   })
 
   it('keeps integration, authority and evidence boundaries', () => {
-    expect(policy).toContain('Integrate and verify')
+    expect(policy).toContain('Verify by layer, then stop')
     expect(policy).toContain('authorization')
     expect(policy).toContain('Never claim a layer that was not exercised')
+  })
+
+  it('passes a configured role route only when the tool schema offers it', () => {
+    expect(policy).toContain('inherit session model')
+    expect(policy).toContain('`provider`')
+    expect(policy).toContain('reasoning_effort')
+    expect(policy).toContain('Do not send these options to `subagent_fork`')
+    expect(policy).toContain('retry the spawn without model selection')
   })
 })

@@ -5,6 +5,11 @@ export interface RoleDefinition {
   readonly id: string
   readonly skill?: string
   readonly responsibility?: string
+  /** Optional explicit subagent route; `model` requires `provider`. */
+  readonly provider?: string
+  readonly model?: string
+  /** Host reasoning-effort id; requires an explicit `model`. */
+  readonly reasoning?: string
 }
 
 /** Overlay entry written under `$DSH_HOME/ai-agent-engine/roles.json`. */
@@ -12,6 +17,9 @@ export interface RoleOverlayEntry {
   readonly id: string
   readonly skill?: string
   readonly responsibility?: string
+  readonly provider?: string
+  readonly model?: string
+  readonly reasoning?: string
 }
 
 export interface RolesFile {
@@ -46,6 +54,9 @@ export const BUILTIN_ROLES: readonly RoleDefinition[] = [
 ]
 
 const ROLE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+/** Conservative route tokens; the Host validates the actual route at spawn time. */
+const ROUTE_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
+const REASONING_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/
 
 /** Reserved Lead identity; never a spawnable catalog entry. */
 const RESERVED = new Set(['lead'])
@@ -56,6 +67,46 @@ export function isValidRoleId(id: unknown): id is string {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0
+}
+
+/** Read an optional route field; `''` clears an inherited value. */
+function routeField(
+  row: Record<string, unknown>,
+  name: 'provider' | 'model' | 'reasoning',
+  pattern: RegExp,
+  warn: (message: string, ...args: unknown[]) => void,
+): string | undefined | false {
+  if (!(name in row)) return undefined
+  const value = row[name]
+  if (value === '') return ''
+  if (typeof value !== 'string' || !pattern.test(value)) {
+    warn('Ignoring invalid %s on role overlay entry %o', name, row.id)
+    return false
+  }
+  return value
+}
+
+/** Reject a selection that cannot be expressed to the subagent tool. */
+function selectionProblem(role: RoleDefinition | undefined): string | undefined {
+  if (!role) return undefined
+  if (role.model !== undefined && role.provider === undefined) return 'a model requires a provider'
+  if (role.reasoning !== undefined && role.model === undefined) return 'a reasoning effort requires a model'
+  return undefined
+}
+
+/** Check one overlay row against the value it would inherit from the builtin seed. */
+function selectionProblemOfOverlay(
+  base: RoleDefinition | undefined,
+  entry: RoleOverlayEntry,
+): string | undefined {
+  const pick = (value: string | undefined, inherited: string | undefined) =>
+    value === undefined ? inherited : value === '' ? undefined : value
+  return selectionProblem({
+    id: entry.id,
+    provider: pick(entry.provider, base?.provider),
+    model: pick(entry.model, base?.model),
+    reasoning: pick(entry.reasoning, base?.reasoning),
+  })
 }
 
 /** Validate one overlay row; returns undefined when the row must be skipped. */
@@ -87,6 +138,15 @@ export function normalizeOverlayEntry(
     }
     if (typeof row.responsibility === 'string') Object.assign(entry, { responsibility: row.responsibility })
   }
+  const provider = routeField(row, 'provider', ROUTE_TOKEN, warn)
+  if (provider === false) return undefined
+  if (provider !== undefined) Object.assign(entry, { provider })
+  const model = routeField(row, 'model', ROUTE_TOKEN, warn)
+  if (model === false) return undefined
+  if (model !== undefined) Object.assign(entry, { model })
+  const reasoning = routeField(row, 'reasoning', REASONING_TOKEN, warn)
+  if (reasoning === false) return undefined
+  if (reasoning !== undefined) Object.assign(entry, { reasoning })
   return entry
 }
 
@@ -108,21 +168,42 @@ export function mergeRoleCatalog(
   for (const entry of overlay) {
     const current = byId.get(entry.id)
     if (current) {
+      const selection = mergeSelection(current, entry)
       byId.set(entry.id, {
         id: current.id,
         skill: entry.skill !== undefined ? entry.skill : current.skill,
         responsibility: entry.responsibility !== undefined ? entry.responsibility : current.responsibility,
+        ...selection,
       })
       continue
     }
+    const selection = mergeSelection({ id: entry.id }, entry)
     byId.set(entry.id, {
       id: entry.id,
       skill: entry.skill,
       responsibility: entry.responsibility ?? '',
+      ...selection,
     })
     order.push(entry.id)
   }
   return order.map(id => ({ ...byId.get(id)! }))
+}
+
+/**
+ * Merge one role's optional subagent route. An explicit empty string clears an
+ * inherited value; an incomplete combination is dropped so the teammate simply
+ * inherits the session route instead of spawning with half a selection.
+ */
+function mergeSelection(
+  base: Pick<RoleDefinition, 'id' | 'provider' | 'model' | 'reasoning'>,
+  entry: Pick<RoleOverlayEntry, 'provider' | 'model' | 'reasoning'>,
+): Pick<RoleDefinition, 'provider' | 'model' | 'reasoning'> {
+  const merged: Pick<RoleDefinition, 'provider' | 'model' | 'reasoning'> = {
+    provider: entry.provider === undefined ? base.provider : entry.provider === '' ? undefined : entry.provider,
+    model: entry.model === undefined ? base.model : entry.model === '' ? undefined : entry.model,
+    reasoning: entry.reasoning === undefined ? base.reasoning : entry.reasoning === '' ? undefined : entry.reasoning,
+  }
+  return selectionProblem({ id: base.id, ...merged }) ? {} : merged
 }
 
 /** Parse roles.json; corrupt or illegal documents return undefined (caller falls back). */
@@ -153,7 +234,13 @@ export function parseRolesFile(
   const roles: RoleOverlayEntry[] = []
   for (const row of document.roles) {
     const entry = normalizeOverlayEntry(row, warn)
-    if (entry) roles.push(entry)
+    if (!entry) continue
+    const problem = selectionProblemOfOverlay(BUILTIN_ROLES.find(role => role.id === entry.id), entry)
+    if (problem) {
+      warn('Ignoring role overlay entry %s: %s', entry.id, problem)
+      continue
+    }
+    roles.push(entry)
   }
   return roles
 }
@@ -170,8 +257,15 @@ export function formatRoleIds(roles: readonly RoleDefinition[]): string {
 /** Markdown skills table for Lead policy. */
 export function formatRoleTable(roles: readonly RoleDefinition[]): string {
   const rows = roles.map(role =>
-    `| ${role.id} | ${role.skill ?? '—'} | ${role.responsibility ?? ''} |`)
-  return ['| Role | Skill | Responsibility |', '| --- | --- | --- |', ...rows].join('\n')
+    `| ${role.id} | ${role.skill ?? '—'} | ${formatRoleSelection(role)} | ${role.responsibility ?? ''} |`)
+  return ['| Role | Skill | Model / Reasoning | Responsibility |', '| --- | --- | --- | --- |', ...rows].join('\n')
+}
+
+/** Human-readable route for Lead policy; empty means the session route is inherited. */
+export function formatRoleSelection(role: Pick<RoleDefinition, 'provider' | 'model' | 'reasoning'>): string {
+  if (role.model === undefined) return 'inherit session model'
+  const route = role.provider === undefined ? role.model : `${role.provider}/${role.model}`
+  return role.reasoning === undefined ? route : `${route} (reasoning: ${role.reasoning})`
 }
 
 /**
@@ -222,6 +316,11 @@ export function validateRolesFile(raw: unknown): RolesFile {
       problems.push(`roles[${index}]: duplicate id ${entry.id}`)
       continue
     }
+    const problem = selectionProblemOfOverlay(BUILTIN_ROLES.find(role => role.id === entry.id), entry)
+    if (problem) {
+      problems.push(`roles[${index}]: ${problem}`)
+      continue
+    }
     seen.add(entry.id)
     roles.push(entry)
   }
@@ -239,17 +338,22 @@ export function diffRolesAgainstBuiltin(
   edited: readonly RoleDefinition[],
   builtin: readonly RoleDefinition[] = BUILTIN_ROLES,
 ): RoleOverlayEntry[] {
+  const selectionKeys = ['provider', 'model', 'reasoning'] as const
   const builtinById = new Map(builtin.map(role => [role.id, role]))
   const overlay: RoleOverlayEntry[] = []
   for (const role of edited) {
     if (!isValidRoleId(role.id)) continue
     const base = builtinById.get(role.id)
     if (!base) {
-      overlay.push({
+      const entry: RoleOverlayEntry = {
         id: role.id,
         skill: role.skill,
         responsibility: role.responsibility ?? '',
-      })
+      }
+      for (const key of selectionKeys) {
+        if (role[key] !== undefined) Object.assign(entry, { [key]: role[key] })
+      }
+      overlay.push(entry)
       continue
     }
     const entry: RoleOverlayEntry = { id: role.id }
@@ -260,6 +364,12 @@ export function diffRolesAgainstBuiltin(
     }
     if (role.responsibility !== undefined && role.responsibility !== base.responsibility) {
       Object.assign(entry, { responsibility: role.responsibility })
+      dirty = true
+    }
+    for (const key of selectionKeys) {
+      if (role[key] === base[key]) continue
+      // An explicit empty string clears a value inherited from the package seed.
+      Object.assign(entry, { [key]: role[key] ?? '' })
       dirty = true
     }
     if (dirty) overlay.push(entry)

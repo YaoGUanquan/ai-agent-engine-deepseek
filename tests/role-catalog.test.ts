@@ -32,7 +32,7 @@ describe('role catalog builtins', () => {
     expect(template).toBe('Roles: {{ROLE_IDS}}\n\n{{ROLE_TABLE}}\n')
     expect(formatRoleIds(BUILTIN_ROLES.slice(0, 1))).toBe('requirements')
     expect(formatRoleIds(BUILTIN_ROLES.slice(0, 2))).toBe('requirements or prototype')
-    expect(formatRoleTable([])).toContain('| Role | Skill | Responsibility |')
+    expect(formatRoleTable([])).toContain('| Role | Skill | Model / Reasoning | Responsibility |')
   })
 })
 
@@ -62,6 +62,35 @@ describe('role catalog merge', () => {
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
+  })
+
+  it('merges optional model routes and drops incomplete ones', () => {
+    const merged = mergeRoleCatalog(BUILTIN_ROLES, [
+      { id: 'backend', provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high' },
+      { id: 'frontend', model: 'orphan-model' },
+      { id: 'security', provider: 'vendor', model: 'guard', reasoning: 'max' },
+    ])
+    expect(merged.find(role => role.id === 'backend')).toMatchObject({
+      provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high',
+    })
+    // A model without a provider inherits the session route instead of half a selection.
+    expect(merged.find(role => role.id === 'frontend')).not.toHaveProperty('model')
+    expect(merged.at(-1)).toMatchObject({
+      id: 'security', provider: 'vendor', model: 'guard', reasoning: 'max',
+    })
+    expect(mergeRoleCatalog(BUILTIN_ROLES, [{ id: 'backend', reasoning: 'high' }])
+      .find(role => role.id === 'backend')).not.toHaveProperty('reasoning')
+  })
+
+  it('clears an inherited route with an explicit empty overlay value', () => {
+    const seed = BUILTIN_ROLES.map(role => role.id === 'backend'
+      ? { ...role, provider: 'deepseek', model: 'deepseek-v4', reasoning: 'high' }
+      : { ...role })
+    const merged = mergeRoleCatalog(seed, [{ id: 'backend', provider: '', model: '', reasoning: '' }])
+    const backend = merged.find(role => role.id === 'backend')!
+    expect(backend.provider).toBeUndefined()
+    expect(backend.model).toBeUndefined()
+    expect(backend.reasoning).toBeUndefined()
   })
 })
 
