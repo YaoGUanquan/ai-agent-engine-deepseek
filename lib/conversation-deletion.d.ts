@@ -60,6 +60,7 @@ export declare class ConversationDeletion extends TypertRemoteService {
     private readonly active;
     private closing;
     private unsupported;
+    private stopUsesSessionIds;
     constructor(ctx: Context, config: {
         enabled: () => boolean;
         onUnsupported?: () => void;
@@ -68,6 +69,11 @@ export declare class ConversationDeletion extends TypertRemoteService {
     private initialize;
     private blocked;
     private assertWritable;
+    /**
+     * Stop one conversation's providers. 0.3.x addressed a single session with
+     * `{ sessionId }`; 0.4.0 passes a deletion set as `{ sessionIds }`.
+     */
+    private stopSessionActivity;
     private authorize;
     private collect;
     deletePreview(request: {
