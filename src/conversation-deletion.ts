@@ -168,6 +168,7 @@ export class ConversationDeletion extends TypertRemoteService {
   private readonly active = new Set<Promise<readonly SessionId[]>>()
   private closing = false
   private unsupported = false
+  private stopUsesSessionIds = false
 
   constructor(ctx: Context, private readonly config: { enabled: () => boolean; onUnsupported?: () => void }) {
     super(ctx, 'aeConversations')
@@ -200,6 +201,9 @@ export class ConversationDeletion extends TypertRemoteService {
       throw new Error('Unsupported session storage format')
     }
     await this.validateStorage()
+    // DSH 0.4.0 added native session deletion to the registry and switched the
+    // workspace stop event payload from one sessionId to the deletion set.
+    this.stopUsesSessionIds = typeof (ctx.workspaceRegistry as { deleteSession?: unknown }).deleteSession === 'function'
     this.root = resolve(String(persistence.config!.root))
     this.directory = join(this.root, '.ai-agent-engine', 'deletions')
     await mkdir(this.directory, { recursive: true, mode: 0o700 })
@@ -295,6 +299,16 @@ export class ConversationDeletion extends TypertRemoteService {
     if (this.blocked(id) || this.blocked(parent)) reject('Conversation is being deleted or has been deleted')
   }
 
+  /**
+   * Stop one conversation's providers. 0.3.x addressed a single session with
+   * `{ sessionId }`; 0.4.0 passes a deletion set as `{ sessionIds }`.
+   */
+  private async stopSessionActivity(id: SessionId): Promise<void> {
+    const payload = this.stopUsesSessionIds ? { sessionIds: [id] } : { sessionId: id }
+    const parallel = this.ctx.parallel as unknown as (event: string, payload: unknown) => Promise<void>
+    await parallel.call(this.ctx, 'workspace/session-stop', payload)
+  }
+
   private authorize(ids: readonly SessionId[]): void {
     const ctx = this.ctx
     if (this.closing || !this.config.enabled()) reject('Conversation management is disabled')
@@ -381,7 +395,7 @@ export class ConversationDeletion extends TypertRemoteService {
             const handle = this.handles.get(id)
             if (handle?.agent !== agent) reject('Restart Desktop once after enabling the plugin', 'ae-conversations/delete-restart-required')
             agent.cancel({ kind: 'user' }, { keepInbox: false })
-            await this.ctx.parallel('workspace/session-stop', { sessionId: id })
+            await this.stopSessionActivity(id)
             await handle.dispose()
           }
           if (this.ctx.sessions.get(id)) reject('Conversation is still in use')

@@ -41,18 +41,21 @@ function expectDeletionRejection(run: () => void): void {
 }
 
 /** Synthetic factory/persistence boundaries; all artifacts live under one disposable temp root. */
-async function withFixture(run: (fixture: Awaited<ReturnType<typeof createFixture>>) => Promise<void>) {
+async function withFixture(
+  run: (fixture: Awaited<ReturnType<typeof createFixture>>) => Promise<void>,
+  options: { sessionIdListStop?: boolean } = {},
+) {
   const root = await mkdtemp(join(tmpdir(), 'ae-conversation-deletion-'))
   let fixture: Awaited<ReturnType<typeof createFixture>> | undefined
   try {
-    fixture = await createFixture(root)
+    fixture = await createFixture(root, options)
     await run(fixture)
   } finally {
     try { await fixture?.close() } finally { await rm(root, { recursive: true, force: true }) }
   }
 }
 
-async function createFixture(root: string) {
+async function createFixture(root: string, options: { sessionIdListStop?: boolean } = {}) {
   const ctx = new Context()
   const persisted = new Map<SessionId, SessionHeader>()
   const handles = new Map<SessionId, AgentHandle>()
@@ -125,7 +128,10 @@ async function createFixture(root: string) {
     },
     sessionQuery: { searchSessions: vi.fn(async () => ({ items: [] })) },
     storageDomain: { get: () => ({ table: () => cache }) },
-    workspaceRegistry: { list: () => [], unarchiveSession: vi.fn(), unpinSession: vi.fn() },
+    workspaceRegistry: {
+      list: () => [], unarchiveSession: vi.fn(), unpinSession: vi.fn(),
+      ...(options.sessionIdListStop ? { deleteSession: vi.fn(async () => []) } : {}),
+    },
     remoteAccess: { allows: () => true },
     invocation: { peer: { principal: { kind: 'owner' } } },
   })
@@ -412,5 +418,32 @@ describe('conversation deletion lifecycle', () => {
         await rm(outside, { recursive: true, force: true })
       }
     })
+  })
+
+  it('uses the 0.4.0 sessionIds payload for workspace/session-stop', async () => {
+    await withFixture(async fixture => {
+      const { ctx, service } = fixture
+      const root = await ctx.agents.create({ sessionId: SessionId('root') })
+      const child = await ctx.agents.create({
+        sessionId: SessionId('child'), meta: { parentSession: root.agent.id, origin: 'subagent' },
+      })
+      const seen: string[][] = []
+      const onStop = (payload: unknown) => {
+        const request = payload as { sessionIds?: readonly SessionId[] }
+        if (request.sessionIds) seen.push([...request.sessionIds])
+      }
+      ;(ctx.on as unknown as (name: string, listener: (payload: unknown) => void) => () => void)(
+        'workspace/session-stop', onStop,
+      )
+
+      const preview = await service.deletePreview({ sessionId: root.agent.id })
+      await service.delete({ ...preview, stopRunning: true })
+
+      // sessionIds are processed in reverse sorted order: root, then child.
+      expect(seen).toEqual([[root.agent.id], [child.agent.id]])
+      for (const id of preview.sessionIds) {
+        await expect(readFile(fixture.artifact(id))).rejects.toMatchObject({ code: 'ENOENT' })
+      }
+    }, { sessionIdListStop: true })
   })
 })
